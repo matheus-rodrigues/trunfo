@@ -1,143 +1,111 @@
-import { cat } from "./cats.js";
-import { landscape } from "./scenery.js";
+import { scenery } from "./scenery.js";
+import { paw, portrait } from "./portrait.js";
+import { impact, duration, swing } from "./strikes.js";
 
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 export function createArena(canvas, poster = false) {
   const ctx = canvas.getContext("2d");
-  let scene,
-    ground,
-    center,
-    spacing,
-    lastFrame = -1000,
-    started = -5000;
-  let roster = [
-    { cat: "shadow", hp: 50 },
-    { cat: "tabby", hp: 50 },
-  ];
-  let hits = [0, 0];
-
+  const ground = document.createElement("canvas");
+  const effects = poster ? null : document.getElementById("fx");
+  const fx = effects?.getContext("2d");
+  const hands = poster ? [] : [...document.querySelectorAll(".paw")];
+  let rival = { cat: "tabby", hp: 50 },
+    me = { cat: "shadow", hp: 50 };
+  let start = -Infinity,
+    outgoing = 0,
+    incoming = 0,
+    look = 0;
+  let last = -Infinity,
+    frame;
   function resize() {
-    const w = canvas.clientWidth,
-      h = canvas.clientHeight;
+    const { clientWidth: w, clientHeight: h } = canvas;
     if (!w || !h) return;
-    const compact = w <= 800;
-    // Garante espaço para as duas silhuetas em retrato e em telas largas.
-    const height = poster
-      ? Math.max(compact ? 88 : 167, Math.ceil((h / w) * (compact ? 105 : 205)))
-      : 84;
-    canvas.width = Math.round((w / h) * height);
-    canvas.height = height;
-    center = Math.round(canvas.width * (poster && !compact ? 0.305 : 0.5));
-    ground = poster ? Math.round(height * (compact ? 0.92 : 0.79)) : 74;
-    spacing = Math.round(Math.min(center * 0.52, poster ? 48 : 83));
-    scene = landscape(canvas.width, height, center, ground);
-    paint(performance.now());
+    canvas.width = ground.width = Math.round((270 * w) / h);
+    canvas.height = ground.height = 270;
+    if (effects) {
+      effects.width = canvas.width;
+      effects.height = canvas.height;
+    }
+    scenery(ground.getContext("2d"), canvas.width, 270);
   }
-
-  function paint(now) {
-    if (!scene || !canvas.clientWidth) return;
-    lastFrame = now;
-    const ms = now - started;
+  function draw(now) {
+    last = now;
+    const ms = reduced.matches ? Infinity : now - start;
     const t = reduced.matches ? 0 : now / 1000;
-    ctx.drawImage(scene, 0, 0);
-    const pos = [center - spacing, center + spacing];
-    // Pétalas em profundidades diferentes.
-    for (let i = 0; i < canvas.width / 8; i++) {
-      const x = Math.floor(
-        (i * 73 + t * (5 + (i % 7)) + 3 * Math.sin(t * 2 + i)) % canvas.width,
-      );
-      const y = Math.floor((i * 31 + t * (6 + (i % 8))) % ground);
-      ctx.fillStyle = i % 3 ? "#ffb1b1" : "#fff0c7";
-      ctx.fillRect(x, y, 1 + Number(Math.sin(i + t) > 0), 1);
-    }
-    for (let i = 0; i < 2; i++) {
-      const facing = i ? -1 : 1;
-      const attacking = hits[1 - i] > 0;
-      const hurt = hits[i] > 0;
-      const p = roster[i];
-      const action = !reduced.matches && ms >= 0;
-      let x = pos[i],
-        y = ground,
-        pose = "idle",
-        power = 0;
-      if (action && attacking && ms < 360) {
-        const f = Math.sin((ms / 360) * Math.PI);
-        x += f * f * facing * Math.min(spacing * 0.35, 18);
-        y -= 5 * f;
-        pose = "attack";
+    const hit = ms - impact;
+    const hurt = outgoing > 0 && hit >= 0 && hit < 365;
+    const attacking = ms < duration;
+    const center = Math.round(canvas.width / 2);
+    ctx.drawImage(ground, 0, 0);
+    ctx.save();
+    ctx.translate(center, poster ? 26 : 27);
+    const recoil = hurt
+      ? Math.round(Math.min(outgoing, 12) * (1 - hit / 365) ** 2)
+      : 0;
+    portrait(ctx, rival.cat, t, {
+      look,
+      recoil,
+      hurt,
+      ko: rival.hp === 0 && hit >= 0,
+      attack: attacking && incoming,
+    });
+    ctx.restore();
+    if (fx) {
+      fx.clearRect(0, 0, canvas.width, 270);
+      fx.save();
+      fx.translate(center, 0);
+      if (attacking) {
+        swing(fx, me.cat, outgoing, ms, false, incoming);
+        swing(fx, rival.cat, incoming, ms, true, outgoing);
       }
-      if (action && hurt && ms >= 325 && ms < 690) {
-        power = (ms - 325) / 365;
-        pose = "hit";
-        x -=
-          facing * (6 * Math.sin(power * Math.PI) + Math.sin(ms * 0.09) * 1.6);
-        y -= Math.sin(power * Math.PI) * 5;
-      }
-      if (!action || ms >= 690) {
-        if (!p.hp) pose = "ko";
-        else if (!roster[1 - i].hp) pose = "win";
-      }
-      cat(ctx, p.cat, x, y, facing, t, pose, power);
-    }
-    if (!reduced.matches && ms < 700) {
-      hits.forEach((n, i) => {
-        if (!n) return;
-        const dir = i ? 1 : -1;
-        if (ms > 130 && ms < 345) {
-          const travel = (ms - 130) / 215;
-          const x = Math.round(
-            pos[1 - i] +
-              dir *
-                (Math.min(34, spacing * 0.7) * (1 - travel) +
-                  2 * spacing * travel),
-          );
-          const y = ground - 17 - Math.round(Math.sin(Math.PI * travel) * 6);
-          for (let k = 6; k >= 0; k--) {
-            ctx.fillStyle = k > 3 ? "#ff6041" : k > 1 ? "#ffcc52" : "#fffbd6";
-            ctx.fillRect(
-              x - dir * 3 * k,
-              y - 3 + Math.floor(k / 2),
-              5,
-              7 - Math.floor(k / 2) * 2,
-            );
-          }
-        }
-        if (ms >= 325 && ms < 545) {
-          const f = (ms - 325) / 220;
-          for (let r = 0; r < 8; r++) {
-            const a = (r * Math.PI) / 4 + 0.35;
-            for (let d = 4 + f * 15; d < 19 + f * 5; d++) {
-              ctx.fillStyle = d > 15 ? "#ff8c44" : "#fffcd3";
-              ctx.fillRect(
-                Math.round(pos[i] + Math.cos(a) * d),
-                ground - 18 + Math.round(Math.sin(a) * d),
-                2,
-                2,
-              );
-            }
-          }
-        }
-      });
+      fx.restore();
+      hands[1].hidden = Boolean(attacking && outgoing);
     }
   }
   function tick(now) {
-    if (!reduced.matches && now - lastFrame > (now - started < 800 ? 28 : 85))
-      paint(now);
-    requestAnimationFrame(tick);
-  }
-  new ResizeObserver(resize).observe(canvas);
-  reduced.addEventListener("change", () => paint(performance.now()));
-  resize();
-  requestAnimationFrame(tick);
-  return (players, damage, reset) => {
-    roster = players;
-    if (damage) {
-      hits = players.map((p) => damage[p.id]);
-      started = performance.now();
-    } else if (reset) {
-      started = -5000;
-      hits = [0, 0];
+    if (reduced.matches || !canvas.clientWidth) {
+      frame = null;
+      return;
     }
-    paint(performance.now());
+    if (now - last >= (now - start < duration ? 1000 / 48 : 1000 / 12))
+      draw(now);
+    frame = requestAnimationFrame(tick);
+  }
+  function refresh() {
+    draw(performance.now());
+    if (!frame && !reduced.matches) frame = requestAnimationFrame(tick);
+  }
+  new ResizeObserver(() => {
+    resize();
+    refresh();
+  }).observe(canvas);
+  reduced.addEventListener("change", refresh);
+  document.getElementById("hand")?.addEventListener("pointerover", (e) => {
+    const card = e.target.closest("button");
+    look = card
+      ? Math.sign([...card.parentElement.children].indexOf(card) - 1.5)
+      : 0;
+  });
+  document
+    .getElementById("hand")
+    ?.addEventListener("pointerleave", () => (look = 0));
+  return (players, damage, reset) => {
+    [me, rival] = players;
+    if (damage || reset) {
+      outgoing = damage?.[rival.id] || 0;
+      incoming = damage?.[me.id] || 0;
+      start = damage ? performance.now() : -Infinity;
+    }
+    for (const hand of hands) {
+      if (hand.dataset.cat === me.cat) continue;
+      hand.dataset.cat = me.cat;
+      const c = hand.getContext("2d");
+      c.save();
+      c.translate(14, 15);
+      c.rotate(Math.PI);
+      paw(c, me.cat);
+      c.restore();
+    }
+    refresh();
   };
 }

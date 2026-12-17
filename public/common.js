@@ -69,6 +69,10 @@ $("help").onclick = () => {
       "J vale 11, Q vale 12 e K vale 13. O Ás é alto, conta como ímpar e pode abrir ou fechar sequências. Só a ordem indicada na missão importa.",
     ],
     [
+      "Força do golpe",
+      "A cada jogada, some o dano das suas missões. De 1 a 4, você dá uma patada. De 5 a 9, uma garrafada. A partir de 10, uma marretada.",
+    ],
+    [
       "Golpes simultâneos",
       "Uma carta pode completar missões dos dois lados. Os golpes se somam e atingem os dois gatos ao mesmo tempo. Quem ficar sem vida perde. Se os dois chegarem a zero, é empate.",
     ],

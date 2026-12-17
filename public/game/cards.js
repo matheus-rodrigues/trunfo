@@ -78,7 +78,7 @@ function draw({ value, suit, color }) {
   canvas.width = 48;
   canvas.height = 66;
   const c = canvas.getContext("2d");
-  c.fillStyle = color === "red" ? "#cc353e" : "#241932";
+  c.fillStyle = color === "red" ? "#b83124" : "#221e20";
   for (let i = 0; i < 2; i++) {
     c.save();
     if (i) {

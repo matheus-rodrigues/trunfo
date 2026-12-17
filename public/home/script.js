@@ -9,10 +9,6 @@ const invite = new URLSearchParams(location.search).get("sala");
 function toggle(join) {
   $("menu").hidden = join;
   $("join").hidden = $("code-field").hidden = !join;
-  $("heading").textContent = join ? "Entrar na sala" : "Bora jogar?";
-  $("tag").textContent = join
-    ? "Use o código de cinco caracteres."
-    : "2 jogadores • 5 espaços • 50 de vida";
   error.hidden = true;
   if (join && name.value.trim()) code.focus();
   else name.focus({ preventScroll: true });

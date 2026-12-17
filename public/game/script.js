@@ -1,7 +1,8 @@
 import { $, el, icon, dialog, tone } from "/common.js";
 import { cardArt } from "./cards.js";
 import { createArena } from "/arena/arena.js";
-import { cat } from "/arena/cats.js";
+import { portrait } from "/arena/portrait.js";
+import { strike, impact } from "/arena/strikes.js";
 const paintArena = createArena(document.getElementById("battle"));
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 
@@ -24,7 +25,9 @@ function play(auth) {
     connected = false,
     pending = false;
   const practice = mode === "practice";
-  cat($("portrait").getContext("2d"), "shadow", 28, 40, 1, 1);
+  const guest = $("portrait").getContext("2d");
+  guest.translate(56, 1);
+  portrait(guest, "shadow", 0);
   $("room").textContent = practice
     ? "Treino"
     : mode === "random"
@@ -101,6 +104,8 @@ function play(auth) {
     return (
       connected &&
       !pending &&
+      !impactTimer &&
+      !state.gameOver &&
       rival &&
       !rival.disconnected &&
       state.currentTurn === id
@@ -121,7 +126,8 @@ function play(auth) {
     }
     const bar = root.querySelector(".bar");
     const label = p === me && p.name !== "Você" ? p.name + " (você)" : p.name;
-    root.querySelector(".name").textContent = label;
+    root.querySelector(".name").textContent = p === me ? "Você" : label;
+    root.title = label;
     root.querySelector(".hp").textContent = p.hp + "/" + state.maxHp;
     bar.setAttribute("aria-label", "Vida de " + label);
     bar.setAttribute("aria-valuenow", p.hp);
@@ -155,17 +161,40 @@ function play(auth) {
       () => {
         impactTimer = null;
         update();
-        tone(state.gameOver ? 220 : 300, 55);
+        renderCards();
+        const sound = strike(Math.max(...Object.values(damage)));
+        if (sound === "Marretada") {
+          tone(140, 32);
+          tone(93, 31);
+        } else if (sound === "Garrafada") {
+          tone(980, 420);
+          tone(1560, 700);
+        } else tone(420, 80);
         for (const [index, p] of [me, rival].entries()) {
           const amount = damage[p.id];
           if (!amount) continue;
-          const label = el("span", index ? "right" : "left", "−" + amount);
+          const label = el(
+            "span",
+            index ? "right" : "left",
+            strike(amount) + " −" + amount,
+          );
+          if (!index && !reduced.matches)
+            $("arena").animate(
+              [
+                { transform: "translate(0)" },
+                { transform: "translate(-5px, 3px)" },
+                { transform: "translate(4px, -3px)" },
+                { transform: "translate(-2px, 1px)" },
+                { transform: "translate(0)" },
+              ],
+              { duration: 180, easing: "steps(2)" },
+            );
 
           $("damage").append(label);
           setTimeout(() => label.remove(), 1150);
         }
       },
-      reduced.matches ? 0 : 325,
+      reduced.matches ? 0 : impact,
     );
   }
 
@@ -178,11 +207,15 @@ function play(auth) {
         ? "Partida pausada"
         : state.gameOver
           ? "Fim da partida"
-          : pending
-            ? "Jogando…"
-            : enabled
-              ? "Sua vez"
-              : "Vez de " + rival.name;
+          : impactTimer
+            ? strike(
+                state.lastMove.damage[rival.id] || state.lastMove.damage[me.id],
+              ) + "!"
+            : pending
+              ? "Jogando…"
+              : enabled
+                ? "Sua vez"
+                : "Vez do rival";
     $("turn").classList.toggle("active", Boolean(enabled));
     $("hint").textContent = !connected
       ? "Tentando recuperar a sua partida."
@@ -190,13 +223,15 @@ function play(auth) {
         ? "Aguardando o retorno de " + rival.name + " por até 2 minutos."
         : state.gameOver
           ? "O duelo terminou."
-          : !enabled
-            ? "Você pode planejar a próxima jogada."
-            : selected === null
-              ? "Escolha uma carta da sua mão."
-              : first
-                ? "Escolha um espaço vazio na mesa."
-                : "Escolha uma carta desbloqueada para substituir.";
+          : impactTimer
+            ? ""
+            : !enabled
+              ? "Aguarde a jogada."
+              : selected === null
+                ? "Escolha uma carta."
+                : first
+                  ? "Escolha um espaço vazio."
+                  : "Substitua uma carta sem cadeado.";
     $("hand").replaceChildren(
       ...me.hand.map((card, i) => {
         const button = cardButton(card);
@@ -226,7 +261,8 @@ function play(auth) {
         }
         if (damage > 0) {
           button.append(el("span", "gain", "−" + damage));
-          label += ", causa " + damage + " de dano";
+          button.title = strike(damage) + " · " + damage + " de dano";
+          label += ", " + strike(damage) + ", " + damage + " de dano";
         }
         if (!card) button.append(el("span", "number", i + 1));
         if (state.lastMove?.slotIndex === i) button.classList.add("recent");
@@ -354,18 +390,13 @@ function play(auth) {
         exit,
       );
       const art = el("canvas", "finish-art");
-      art.width = 116;
-      art.height = 46;
-      cat(art.getContext("2d"), me.cat, 27, 43, 1, 1, me.hp ? "win" : "ko");
-      cat(
-        art.getContext("2d"),
-        rival.cat,
-        89,
-        43,
-        -1,
-        1,
-        rival.hp ? "win" : "ko",
-      );
+      art.width = 230;
+      art.height = 100;
+      const podium = art.getContext("2d");
+      podium.translate(56, 2);
+      portrait(podium, me.cat, 0, { ko: !me.hp });
+      podium.translate(116, 0);
+      portrait(podium, rival.cat, 0, { ko: !rival.hp });
       result.prepend(art);
       result.showModal();
     }

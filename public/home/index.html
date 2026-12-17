@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#211b40" />
+    <meta name="theme-color" content="#131213" />
     <meta
       name="description"
       content="Duele com amigos em uma mesa de cinco cartas. Complete missões secretas e ataque o gato rival."
@@ -16,10 +16,14 @@
   <body>
     <canvas id="landscape" aria-hidden="true"></canvas>
     <header>
-      <div class="suits" aria-hidden="true">♠ <b>♥</b> ♣ <b>♦</b></div>
       <div class="tools">
         <button class="tool" id="sound" aria-label="Som"></button
-        ><button class="tool named" id="help" data-icon="help">
+        ><button
+          class="tool named"
+          id="help"
+          aria-label="Como jogar"
+          data-icon="help"
+        >
           Como jogar
         </button>
       </div>
@@ -27,18 +31,13 @@
     <main>
       <section class="poster">
         <h1>TRUNFO</h1>
-        <div class="ribbon">Duelo de gatos</div>
       </section>
-      <form class="paper" id="lobby">
-        <span class="corner" aria-hidden="true">A<span>♠</span></span>
-        <h2 id="heading">Bora jogar?</h2>
-        <p class="tag" id="tag">2 jogadores • 5 espaços • 50 de vida</p>
+      <form id="lobby">
         <label for="player-name">Seu nome</label>
         <div class="field">
-          <span data-icon="user"></span
-          ><input
+          <input
             id="player-name"
-            placeholder="Como quer ser chamado?"
+            placeholder="Seu nome"
             autocomplete="nickname"
             maxlength="20"
           />
@@ -56,27 +55,19 @@
         </div>
         <p id="error" role="alert" hidden></p>
         <div id="menu">
-          <button class="btn gold" data-icon="plus" value="create-room">
-            Criar sala
-          </button>
-          <button class="btn green" data-icon="key" type="button" id="code">
+          <button class="choice" value="create-room">Criar sala</button>
+          <button class="choice" type="button" id="code">
             Entrar com código
           </button>
-          <div class="divider">ou</div>
-          <button class="btn" data-icon="shuffle" value="join-random">
-            Partida aleatória
-          </button>
-          <button class="train" data-icon="robot" value="practice">
-            Treinar com o Gato
+          <button class="choice" value="join-random">Partida aleatória</button>
+          <button class="choice train" value="practice">
+            Treinar com Fagulha
           </button>
         </div>
         <div id="join" hidden>
-          <button class="btn gold" value="join-room" data-icon="arrow">
-            Entrar na sala
-          </button>
-          <button type="button" class="train" id="back">Voltar</button>
+          <button class="choice" value="join-room">Entrar na sala</button>
+          <button type="button" class="choice" id="back">Voltar</button>
         </div>
-        <span class="corner end" aria-hidden="true">A<span>♠</span></span>
       </form>
     </main>
 

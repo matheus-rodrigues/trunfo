@@ -1,197 +1,162 @@
-// A paisagem é desenhada uma vez por tamanho de tela, na resolução do jogo.
-export function landscape(width, height, center, ground) {
-  const layer = document.createElement("canvas");
-  layer.width = width;
-  layer.height = height;
-  const ctx = layer.getContext("2d");
-  let seed = 819;
-  const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  const rect = (x, y, w, h, c) => {
-    ctx.fillStyle = c;
-    ctx.fillRect(Math.round(x), Math.round(y), Math.ceil(w), Math.ceil(h));
+import { brush } from "./portrait.js";
+
+// Um único cenário por tamanho. Os riscos ficam nos mesmos lugares
+// quando o navegador repinta a mesa.
+export function scenery(c, w, h) {
+  const { box, poly, oval } = brush(c);
+  let seed = 57;
+  const random = (n) => {
+    seed = (seed * 16807) % 2147483647;
+    return Math.floor((seed / 2147483647) * n);
   };
-  function disk(x, y, r, c) {
-    for (let j = -r; j <= r; j++) {
-      const dx = Math.round(Math.sqrt(r * r - j * j));
-      rect(x - dx, y + j, 2 * dx + 1, 1, c);
+  const middle = Math.floor(w / 2);
+  const edge = Math.round(h * 0.41);
+  const black = "#100f11";
+  box(black, 0, 0, w, h);
+  // Parede de tijolos. Os cantos se perdem na sombra.
+  const bricks = ["#1c1e20", "#222326", "#242527", "#29292a", "#303030"];
+  for (let y = -4; y < edge; y += 13) {
+    for (let x = -random(26); x < w;) {
+      const width = 24 + random(19);
+      const light =
+        2 - Math.floor((Math.abs(x + width / 2 - middle) / w) * 5) + random(3);
+      const color = bricks[Math.max(0, light)];
+      const top = y + random(2);
+      box(color, x, top, width - 2, 11);
+      box(color, x + 1, top - 1, width - 5, 1);
+      box(black, x, top, random(4), 2);
+      box(black, x + width - 4, top + 9, 4, 2);
+      box("#151617", x + 2, top + 9, random(width - 5), 2);
+      for (let i = 0; i < 5; i++)
+        box("#0002", x + random(width), y + random(12), random(5), 1);
+      x += width;
     }
   }
-  const horizon = ground - Math.round(ground * 0.18);
-  const sky = [
-    "#201c4c",
-    "#292153",
-    "#382364",
-    "#492972",
-    "#5e347f",
-    "#77428c",
-    "#974d96",
-    "#bd5797",
-    "#db6190",
-    "#ef7585",
-    "#ff8c7f",
-    "#ffa579",
-    "#ffbb7b",
-    "#ffd48d",
+  c.save();
+  c.translate(middle, edge);
+  const side = Math.min(Math.floor(w * 0.32), 110);
+  if (w > 210) {
+    // Garrafas em silhueta, cortesia da casa.
+    c.save();
+    c.translate(-side, -18);
+    box(black, -middle, 0, middle + 18, 7);
+    box("#48403a", -middle, 1, middle + 15, 1);
+    for (const [x, y, color] of [
+      [-26, -33, "#353930"],
+      [-13, -26, "#49342a"],
+      [3, -38, "#273434"],
+    ]) {
+      box(black, x, y, 6, -y);
+      box(black, x - 3, y + 12, 12, -y - 12);
+      box(color, x + 1, y + 2, 3, 12);
+      box(color, x - 1, y + 13, 8, -y - 15);
+      box("#797259", x + 4, y + 13, 2, 4);
+      box("#a38d68", x, y + 1, 6, 2);
+      box("#756650", x - 1, -12, 8, 7);
+      box(color, x, -10, 4, 1);
+    }
+    c.restore();
+    // Folha torta com um retrato rabiscado na parede.
+    c.save();
+    c.translate(side, -48);
+    c.rotate(-0.085);
+    box(black, -14, -20, 31, 42);
+    poly(
+      "#806b4a",
+      -16,
+      -23,
+      14,
+      -23,
+      14,
+      18,
+      10,
+      16,
+      8,
+      19,
+      1,
+      18,
+      -2,
+      16,
+      -6,
+      19,
+      -16,
+      16,
+    );
+    box("#a28a62", -15, -22, 27, 35);
+    box("#312622", -2, -22, 3, 3);
+    poly("#382f27", -12, -12, -5, -7, 2, -7, 8, -12, 9, 3, 4, 7, -6, 7, -12, 2);
+    for (const x of [-8, 1]) box("#c8a865", x, -2, 4, 2);
+    for (const x of [-10, -5, 0, 5]) box("#463528", x, 9, 3, 3);
+    poly("#5d3024", -12, -15, -9, -15, 12, 6, 9, 7);
+    poly("#5d3024", 9, -15, 11, -13, -10, 8, -13, 6);
+    c.restore();
+    c.save();
+    c.translate(side - 34, -36);
+    for (const x of [0, 4, 8, 12])
+      poly("#837961", x, 0, x + 2, -2, x + 1, 11, x - 1, 13);
+    poly("#837961", -3, 10, 16, 0, 16, 2, -4, 12);
+    c.restore();
+  }
+  c.restore();
+  // Pranchas em perspectiva. O ponto de fuga fica atrás do rival.
+  const wood = [
+    "#39251f",
+    "#4b3026",
+    "#57372a",
+    "#603d2e",
+    "#6a4534",
+    "#75503a",
+    "#80583f",
   ];
-  for (let y = 0; y < horizon; y++) {
-    const k = (y / (horizon - 1)) * (sky.length - 1);
-    rect(0, y, width, 1, sky[Math.floor(k)]);
-    if (k % 1 > 0.55)
-      for (let i = 0; i < width / 20; i++)
-        rect(random() * width, y, random() * 10, 1, sky[Math.ceil(k)]);
-  }
-  for (let i = 0; i < (width * ground) / 210; i++) {
-    const x = random() * width,
-      y = random() * horizon * 0.64;
-    rect(x, y, 1, 1, "#ffe6c58c");
-    if (random() < 0.08) {
-      rect(x - 1, y, 3, 1, "#ffe7ba");
-      rect(x, y - 1, 1, 3, "#ffe7ba");
+  const seam = "#2d1e1b";
+  const depth = h - edge;
+  for (let y = 0; y < depth; y++) {
+    const scale = 1 + (y / depth) * 1.42;
+    const plank = Math.floor(48 * scale);
+    for (
+      let n = -Math.ceil(w / plank / 2);
+      n <= Math.ceil(w / plank / 2);
+      n++
+    ) {
+      const x = middle + Math.floor((n - 0.5) * 48 * scale);
+      const end = middle + Math.floor((n + 0.5) * 48 * scale);
+      const color = wood[4 + ((n * n + 3 * n + 5) % 3)];
+      box(color, x, edge + y, end - x, 1);
+      box(seam, x, edge + y, 1 + (y > depth * 0.62), 1);
+      box("#946748", x + 1 + (y > depth * 0.62), edge + y, 1, 1);
     }
   }
-  const radius = Math.round(ground * 0.184);
-  const sunY = horizon - radius + 3;
-  disk(center, sunY, Math.round(radius * 1.5), "#ffba733b");
-  disk(center, sunY, Math.round(radius * 1.22), "#ffe79144");
-  disk(center, sunY, radius, "#ffefad");
-  for (let j = 0; j < 3; j++)
-    rect(center - radius, sunY + j * 4, radius * 2, 1, "#ffa87599");
-  for (let i = 0; i < width / 7; i++) {
-    const x = random() * width,
-      y = horizon * (0.35 + random() * 0.6);
-    const size = random() * ground * 0.24;
-    const c = random() > 0.5 ? "#ffd3946b" : "#ff98858f";
-    rect(x, y, size, 1, c);
-    rect(x + size * 0.24, y - 1, size * 0.46, 1, c);
-    if (size > 13) rect(x - 5, y + 2, size * 0.65, 1, c);
+  for (let i = 0; i < w * 1.9; i++) {
+    const x = random(w),
+      y = random(depth);
+    const len = 1 + random(3) * random(9);
+    const step = ((x - middle) * 1.42) / (depth + 1.42 * y);
+    const color = random(5) ? "#28171832" : "#febe6929";
+    for (let j = 0; j < len; j++)
+      box(color, x + Math.round(step * j), edge + y + j, 1, 1);
   }
-
-  function ridge(y, color, lit, phase, amp) {
-    let noise = 0;
-    for (let x = 0; x < width; x++) {
-      const delta = (x - center) / ground;
-      const height =
-        Math.min(0.75, Math.abs(delta)) * amp +
-        Math.sin(delta * 15 + phase) * amp * 0.19 +
-        Math.cos(delta * 31 + phase) * amp * 0.064;
-      noise = noise * 0.81 + random() * 1.6 - 0.74;
-      const top = Math.round(y - height + noise);
-      rect(x, top, 1, horizon - top + 1, color);
-      if (random() > 0.26) rect(x, top, 1, 1 + random() * 2, lit);
-    }
+  for (let n = -5; n <= 5; n++) {
+    const x = middle + n * 52 + 19;
+    oval("#38251c", x, edge + 9, 2, 1);
+    box("#ae8357", x - 1, edge + 8, 2, 1);
   }
-  ridge(horizon - 2, "#af5489", "#df768f", 0.5, ground * 0.31);
-  ridge(horizon + 2, "#753775", "#a5548a", 1.1, ground * 0.27);
-  ridge(horizon + 4, "#4b2b63", "#683778", 1.8, ground * 0.24);
-  rect(0, horizon, width, ground - horizon, "#784881");
-  for (let i = 0; i < width * 0.9; i++) {
-    const y = horizon + random() * (ground - horizon);
-    rect(
-      random() * width,
-      y,
-      random() * 14,
-      1,
-      random() > 0.5 ? "#e27690" : "#ac6098",
-    );
-  }
-  for (let y = horizon; y < ground; y++) {
-    const len = radius * (0.4 + random() * 0.8);
-    rect(
-      center - len / 2 + random() * 5 - 3,
-      y,
-      len,
-      1,
-      y % 3 ? "#ffd699" : "#ff9375",
-    );
-  }
-
-  // Fileiras de pinheiros. A altura cai no centro, deixando livre o lago.
-  for (const [color, maxH] of [
-    ["#46255d", 0.36],
-    ["#2c1d4d", 0.29],
-  ]) {
-    for (let x = 0; x < width; x += 2 + Math.floor(random() * 4)) {
-      const distance = Math.min(1, Math.abs(center - x) / (width * 0.48));
-      if (distance < 0.27) continue;
-      const h = Math.round(
-        (distance - 0.23) * ground * maxH * (0.5 + random()),
-      );
-      const y = ground - h;
-      rect(x, y, 1, h, color);
-      for (let j = 1; j < h; j++) {
-        const half = Math.floor(j * 0.24 * (0.8 + (j % 4) * 0.12));
-        rect(x - half, y + j, half * 2 + 1, 1, color);
-      }
-    }
-  }
-  // Cerejeiras recortam os dois cantos.
-  for (const side of [1, -1]) {
-    ctx.save();
-    ctx.translate(side === 1 ? 0 : width, 0);
-    ctx.scale(side, 1);
-    const bark = "#211733",
-      bough = ground * 0.35;
-    const branch = (x, y, dx, dy, w) => {
-      const n = Math.ceil(Math.max(Math.abs(dx), Math.abs(dy)));
-      for (let i = 0; i <= n; i++)
-        rect(x + (i * dx) / n, y + (i * dy) / n, w, Math.max(w - 1, 1), bark);
-    };
-    const crown = (x, y, size) => {
-      for (let i = 0; i < 14; i++) {
-        const px = x + random() * size * 2 - size,
-          py = y + random() * size - size * 0.45;
-        const r = Math.round(2 + random() * size * 0.4);
-        disk(px, py, r, "#502053");
-        disk(px - 1, py - 2, r, "#8a2c65");
-        disk(px + 1, py - 3, Math.max(1, r - 1), "#ca4275");
-        rect(px, py - r - 3, Math.max(2, r), 1, "#fa7482");
-      }
-      for (let j = 0; j < 32; j++)
-        rect(
-          x + random() * size * 2.6 - size * 1.3,
-          y + random() * size * 1.35 - 4,
-          random() * 1.7,
+  box("#ac7852", 0, edge, w, 1);
+  // Luz recortada em degraus, com retícula só na transição.
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const d =
+        ((x - middle) / (0.54 * w)) ** 2 + ((y - 0.48 * h) / (0.67 * h)) ** 2;
+      const v = Math.floor(d * 4 + ((x + y) % 2) * 0.32);
+      if (v > 0)
+        box(
+          ["", "#110c1033", "#100c114f", "#100d1166", "#0d0a0eb0", "#0d0a0ed9"][
+            Math.min(5, v)
+          ],
+          x,
+          y,
           1,
-          "#ff878d",
+          1,
         );
-    };
-    branch(-3, ground, ground * 0.09, -ground * 0.46, 6);
-    branch(ground * 0.05, ground * 0.62, -ground * 0.11, -ground * 0.2, 5);
-    branch(ground * 0.08, ground * 0.65, bough * 0.6, -ground * 0.23, 3);
-    branch(ground * 0.17, ground * 0.55, bough * 0.48, -ground * 0.04, 2);
-    branch(ground * 0.09, ground * 0.57, -2, -ground * 0.22, 3);
-    crown(ground * 0.05, ground * 0.37, ground * 0.18);
-    crown(ground * 0.22, ground * 0.41, ground * 0.11);
-    crown(ground * 0.34, ground * 0.49, ground * 0.073);
-    crown(ground * 0.025, ground * 0.56, ground * 0.09);
-    for (let j = 0; j < ground * 0.7; j++) {
-      const x = random() * ground * 0.54;
-      disk(x, ground - random() * 6, Math.ceil(random() * 5), "#1d163a");
-    }
-    ctx.restore();
-  }
-  // Ponte de pedra em primeiro plano.
-  rect(0, ground, width, height - ground, "#15112c");
-  rect(0, ground, width, 2, "#ffb375");
-  rect(0, ground + 2, width, 3, "#ab5260");
-  for (let x = 0; x < width; x += 3) {
-    rect(
-      x,
-      ground + random() * 3,
-      random() * 4,
-      1,
-      random() > 0.5 ? "#da7459" : "#ffcf8b",
-    );
-    if (random() > 0.6) rect(x, ground + 3, random() * 4, 1, "#77354e");
-  }
-  for (let y = ground + 5; y < height; y += 6) {
-    for (let x = (y % 2) - 12 + random() * 10; x < width;) {
-      const size = Math.floor(random() * 11) + 9;
-      rect(x, y, size - 1, 5, y === ground + 5 ? "#5d3452" : "#302141");
-      rect(x, y, size - 2, 1, y === ground + 5 ? "#904659" : "#47294b");
-      rect(x, y + 1, 1, 3, "#704058");
-      x += size;
     }
   }
-  return layer;
 }

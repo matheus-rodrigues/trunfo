@@ -33,7 +33,7 @@ describe("GameModel", () => {
       assert.strictEqual(
         hasCommonType,
         false,
-        "Players should not have identical mission types initially"
+        "Players should not have identical mission types initially",
       );
     });
 
@@ -73,7 +73,7 @@ describe("GameModel", () => {
       game.playCard("player1", 0, 0);
       const result = game.playCard("player2", 0, 0);
       assert.ok(result.error);
-      assert.match(result.error, /board estiver cheio/i);
+      assert.match(result.error, /mesa estiver cheia/i);
     });
 
     test("should allow filling all 5 slots", () => {
@@ -111,7 +111,7 @@ describe("GameModel", () => {
 
     test("should allow play on unlocked slot after board is full", () => {
       const unlockedSlot = [0, 1, 2, 3, 4].find(
-        (s) => !game.lockedSlots.includes(s)
+        (s) => !game.lockedSlots.includes(s),
       );
       const result = game.playCard("player2", 0, unlockedSlot);
       assert.ok(result.success);
@@ -119,7 +119,7 @@ describe("GameModel", () => {
 
     test("should update locked slots after each play on full board", () => {
       const unlockedSlot = [0, 1, 2, 3, 4].find(
-        (s) => !game.lockedSlots.includes(s)
+        (s) => !game.lockedSlots.includes(s),
       );
       game.playCard("player2", 0, unlockedSlot);
       assert.ok(game.lockedSlots.includes(unlockedSlot));
@@ -127,7 +127,7 @@ describe("GameModel", () => {
 
     test("BUG TEST: should handle repeated overwrites of same slot correctly", () => {
       const unlockedSlot = [0, 1, 2, 3, 4].find(
-        (s) => !game.lockedSlots.includes(s)
+        (s) => !game.lockedSlots.includes(s),
       );
       game.playCard("player2", 0, unlockedSlot);
       const prevLocked = [...game.lockedSlots];
@@ -135,14 +135,14 @@ describe("GameModel", () => {
         game.playCard("player1", 0, unlockedSlot);
       }
       const anotherUnlocked = [0, 1, 2, 3, 4].find(
-        (s) => !game.lockedSlots.includes(s)
+        (s) => !game.lockedSlots.includes(s),
       );
       if (anotherUnlocked !== undefined) {
         game.playCard("player2", 0, anotherUnlocked);
         assert.strictEqual(
           game.lockedSlots.length,
           2,
-          "Should always lock exactly 2 slots"
+          "Should always lock exactly 2 slots",
         );
       }
     });
@@ -171,9 +171,16 @@ describe("GameModel", () => {
       ];
       const initialDiscardSize = game.discardPile.length;
       const card = game.drawCard();
-      assert.ok(card !== null, "Should draw a card from reshuffled discard pile");
+      assert.ok(
+        card !== null,
+        "Should draw a card from reshuffled discard pile",
+      );
       assert.ok(game.deck.length >= 0, "Deck should have cards from reshuffle");
-      assert.strictEqual(game.discardPile.length, 0, "Discard pile should be empty after reshuffle");
+      assert.strictEqual(
+        game.discardPile.length,
+        0,
+        "Discard pile should be empty after reshuffle",
+      );
     });
 
     test("should move overwritten cards to discard pile", () => {
@@ -184,7 +191,7 @@ describe("GameModel", () => {
       game.playCard("player1", 0, 4);
       const initialDiscardSize = game.discardPile.length;
       const unlockedSlot = [0, 1, 2, 3, 4].find(
-        (s) => !game.lockedSlots.includes(s)
+        (s) => !game.lockedSlots.includes(s),
       );
       game.playCard("player2", 0, unlockedSlot);
       assert.strictEqual(game.discardPile.length, initialDiscardSize + 1);
@@ -201,7 +208,7 @@ describe("GameModel", () => {
         null,
       ];
       const p1 = game.players.player1;
-      const initialPoints = p1.points;
+      const initialHp = game.players.player2.hp;
       p1.missions = [
         {
           type: "pair",
@@ -219,13 +226,16 @@ describe("GameModel", () => {
       ];
       game.currentTurn = "player1";
       game.playCard("player1", 0, 1);
-      const finalPoints = p1.points;
-      assert.ok(finalPoints >= initialPoints + 3, "Player should have scored at least 3 points from pair mission");
+      const finalHp = game.players.player2.hp;
+      assert.ok(
+        finalHp <= initialHp - 3,
+        "Pair should damage the rival by at least 3 HP",
+      );
     });
 
     test("should replace completed mission with new one of same difficulty", () => {
       const p1 = game.players.player1;
-      const initialMissionType = p1.missions[0].type;
+      game.players.player2.hand[0] = { value: "4", suit: "♣", color: "black" };
       p1.missions[0] = {
         type: "pair",
         description: "Test pair",
@@ -241,11 +251,13 @@ describe("GameModel", () => {
       ];
       game.playCard("player1", 0, 0);
       game.playCard("player2", 0, 1);
-      game.playCard("player1", 1, 2);
+      game.playCard("player1", 0, 2);
+      assert.equal(p1.missions[0].difficulty, "easy");
+      assert.notEqual(p1.missions[0].type, "pair");
       assert.strictEqual(
         p1.missions.length,
         3,
-        "Player should still have 3 missions"
+        "Player should still have 3 missions",
       );
     });
 
@@ -273,35 +285,23 @@ describe("GameModel", () => {
       const elapsed = Date.now() - startTime;
       assert.ok(
         elapsed < 1000,
-        "Should not take more than 1 second (indicates no infinite loop)"
+        "Should not take more than 1 second (indicates no infinite loop)",
       );
     });
   });
 
   describe("win condition", () => {
-    test("should detect win at 50 points", () => {
-      game.players.player1.points = 48;
-      game.players.player1.missions[0] = {
-        type: "pair",
-        description: "Test pair",
-        points: 3,
-        difficulty: "easy",
-        completed: false,
-      };
-      game.players.player1.hand = [
-        { value: "5", suit: "♥", color: "red" },
-        { value: "5", suit: "♠", color: "black" },
-        { value: "7", suit: "♣", color: "black" },
-        { value: "9", suit: "♦", color: "red" },
-      ];
-      game.playCard("player1", 0, 0);
-      game.playCard("player2", 0, 1);
-      const result = game.playCard("player1", 1, 2);
-      if (game.players.player1.points >= 50) {
-        assert.ok(result.gameOver);
-        assert.ok(game.gameOver);
-        assert.strictEqual(game.winner.id, "player1");
-      }
+    test("should detect knockout at zero HP", () => {
+      const player = game.players.player1;
+      game.players.player2.hp = 3;
+      player.missions = [{ type: "pair", points: 3, difficulty: "easy" }];
+      game.board[0] = { value: "5", suit: "♥", color: "red" };
+      player.hand[0] = { value: "5", suit: "♣", color: "black" };
+      const result = game.playCard("player1", 0, 1);
+      assert.equal(game.players.player2.hp, 0);
+      assert.ok(result.gameOver);
+      assert.ok(game.gameOver);
+      assert.strictEqual(game.winner.id, "player1");
     });
 
     test("should prevent further plays after game over", () => {
@@ -328,13 +328,13 @@ describe("GameModel", () => {
     test("should reject invalid slotIndex", () => {
       const result = game.playCard("player1", 0, -1);
       assert.ok(result.error);
-      assert.match(result.error, /posição no board inválida/i);
+      assert.match(result.error, /posição na mesa inválida/i);
     });
 
     test("should reject out of bounds slotIndex", () => {
       const result = game.playCard("player1", 0, 5);
       assert.ok(result.error);
-      assert.match(result.error, /posição no board inválida/i);
+      assert.match(result.error, /posição na mesa inválida/i);
     });
   });
 
@@ -353,7 +353,7 @@ describe("GameModel", () => {
           game.playCard(player, 0, slot);
         } else {
           const unlockedSlot = [0, 1, 2, 3, 4].find(
-            (s) => !game.lockedSlots.includes(s)
+            (s) => !game.lockedSlots.includes(s),
           );
           if (unlockedSlot !== undefined) {
             game.playCard(player, 0, unlockedSlot);
@@ -382,11 +382,16 @@ describe("GameModel", () => {
         completed: false,
       };
       const unlockedSlot = [0, 1, 2, 3, 4].find(
-        (s) => !game.lockedSlots.includes(s)
+        (s) => !game.lockedSlots.includes(s),
       );
       if (unlockedSlot !== undefined) {
-        p1.hand = [{ value: "3", suit: "♣", color: "black" }];
+        p1.hand = [{ value: "3", suit: "♥", color: "red" }];
         const result = game.playCard("player1", 0, unlockedSlot);
+        assert.ok(
+          result.completedMissions.some(
+            (c) => c.playerId === "player1" && c.mission.type === "alternate5",
+          ),
+        );
       }
     });
   });

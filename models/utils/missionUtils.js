@@ -1,612 +1,335 @@
-// Missões classificadas por dificuldade
-export const missionsByDifficulty = {
-  easy: [
-    {
-      type: "pair",
-      description: "Forme um par de cartas com o mesmo valor.",
-      points: 3,
-      difficulty: "easy",
-    },
-    {
-      type: "flush",
-      description: "Tenha 3 cartas do mesmo naipe no board.",
-      points: 3,
-      difficulty: "easy",
-    },
-    {
-      type: "redcard",
-      description: "Tenha 3 cartas vermelhas no board.",
-      points: 3,
-      difficulty: "easy",
-    },
-    {
-      type: "blackcard",
-      description: "Tenha 3 cartas pretas no board.",
-      points: 3,
-      difficulty: "easy",
-    },
-    {
-      type: "rainbow3",
-      description: "Tenha 3 cartas de naipes diferentes.",
-      points: 2,
-      difficulty: "easy",
-    },
-    {
-      type: "low3",
-      description: "Tenha 3 cartas com valor até 6.",
-      points: 3,
-      difficulty: "easy",
-    },
-    {
-      type: "nopair",
-      description: "Tenha 3 cartas com valores diferentes.",
-      points: 2,
-      difficulty: "easy",
-    },
-    {
-      type: "onesuit",
-      description: "Tenha 2 cartas do mesmo naipe.",
-      points: 2,
-      difficulty: "easy",
-    },
-    {
-      type: "facecard",
-      description: "Tenha 2 cartas de figura (J, Q, K).",
-      points: 3,
-      difficulty: "easy",
-    },
-    {
-      type: "odd3",
-      description: "Tenha 3 cartas de valor ímpar no board.",
-      points: 3,
-      difficulty: "easy",
-    },
-  ],
-  medium: [
-    {
-      type: "trio",
-      description: "Forme um trio de cartas com o mesmo valor.",
-      points: 6,
-      difficulty: "medium",
-    },
-    {
-      type: "straight",
-      description: "Tenha 3 cartas em sequência (ex: 5-6-7).",
-      points: 6,
-      difficulty: "medium",
-    },
-    {
-      type: "twopair",
-      description: "Forme dois pares diferentes no board.",
-      points: 6,
-      difficulty: "medium",
-    },
-    {
-      type: "flush4",
-      description: "Tenha 4 cartas do mesmo naipe no board.",
-      points: 7,
-      difficulty: "medium",
-    },
-    {
-      type: "even",
-      description: "Tenha 3 cartas de valor par no board.",
-      points: 6,
-      difficulty: "medium",
-    },
-    {
-      type: "straight4",
-      description: "Tenha 4 cartas em sequência.",
-      points: 7,
-      difficulty: "medium",
-    },
-    {
-      type: "high3",
-      description: "Tenha 3 cartas de valor alto (10 ou maior).",
-      points: 5,
-      difficulty: "medium",
-    },
-    {
-      type: "foursuits",
-      description: "Tenha 4 naipes diferentes presentes.",
-      points: 5,
-      difficulty: "medium",
-    },
-    {
-      type: "distinct5",
-      description: "Tenha 5 valores todos diferentes.",
-      points: 8,
-      difficulty: "medium",
-    },
-    {
-      type: "colorbalance",
-      description: "Tenha exatamente 2 vermelhas e 3 pretas (ou vice-versa).",
-      points: 8,
-      difficulty: "medium",
-    },
-    {
-      type: "nokings",
-      description: "Tenha 5 cartas sem nenhum Rei.",
-      points: 5,
-      difficulty: "medium",
-    },
-    {
-      type: "allcourts",
-      description: "Tenha 3 figuras (J, Q ou K).",
-      points: 6,
-      difficulty: "medium",
-    },
-    {
-      type: "straight3gap",
-      description: "Tenha 3 cartas em sequência pulando 1 (ex: 3-5-7).",
-      points: 6,
-      difficulty: "medium",
-    },
-    {
-      type: "aceking",
-      description: "Tenha um Ás e um Rei no board.",
-      points: 5,
-      difficulty: "medium",
-    },
-    {
-      type: "mid3",
-      description: "Tenha 3 cartas com valor entre 7 e 9.",
-      points: 6,
-      difficulty: "medium",
-    },
-    {
-      type: "noaces",
-      description: "Tenha 5 cartas sem nenhum Ás.",
-      points: 5,
-      difficulty: "medium",
-    },
-    {
-      type: "twoflush",
-      description: "Tenha dois pares de naipes (2 de um naipe + 2 de outro).",
-      points: 7,
-      difficulty: "medium",
-    },
-  ],
-  hard: [
-    {
-      type: "fullhouse",
-      description: "Forme um full house (um trio e um par) no board.",
-      points: 15,
-      difficulty: "hard",
-    },
-    {
-      type: "straight5",
-      description: "Tenha 5 cartas em sequência (ex: 2-3-4-5-6).",
-      points: 11,
-      difficulty: "hard",
-    },
-    {
-      type: "flush5",
-      description: "Tenha 5 cartas do mesmo naipe no board.",
-      points: 11,
-      difficulty: "hard",
-    },
-    {
-      type: "quad",
-      description: "Forme uma quadra (4 cartas do mesmo valor).",
-      points: 18,
-      difficulty: "hard",
-    },
-    {
-      type: "alternate5",
-      description: "Tenha 5 cartas alternando cores (vermelha/preta).",
-      points: 13,
-      difficulty: "hard",
-    },
-    {
-      type: "straightflush",
-      description: "Tenha 3 cartas em sequência do mesmo naipe.",
-      points: 11,
-      difficulty: "hard",
-    },
-    {
-      type: "allodd",
-      description: "Tenha 5 cartas todas com valor ímpar.",
-      points: 11,
-      difficulty: "hard",
-    },
-    {
-      type: "alleven",
-      description: "Tenha 5 cartas todas com valor par.",
-      points: 11,
-      difficulty: "hard",
-    },
-    {
-      type: "royalcourt",
-      description: "Tenha 4 figuras (J, Q, K) no board.",
-      points: 12,
-      difficulty: "hard",
-    },
-    {
-      type: "norepeat",
-      description: "Tenha 5 valores diferentes e 4 naipes diferentes.",
-      points: 12,
-      difficulty: "hard",
-    },
-  ],
-};
+// Cada regra mede o progresso na mesa compartilhada. O mesmo cálculo alimenta
+// as prévias, o treino e a pontuação efetiva.
+const catalog = new Map();
+export const missionsByDifficulty = { easy: [], medium: [], hard: [] };
 
-// Sorteia uma missão de uma dificuldade
-export function getRandomMissionByDifficulty(difficulty) {
-  const arr = missionsByDifficulty[difficulty];
-  const base = arr[Math.floor(Math.random() * arr.length)];
-  // retorna cópia para evitar mutações acidentais
-  return { ...base };
+function define(difficulty, type, title, description, points, target, measure) {
+  const mission = { difficulty, type, title, description, points, target };
+  missionsByDifficulty[difficulty].push(mission);
+  catalog.set(type, { mission, measure });
+}
+const easy = (...args) => define("easy", ...args);
+const medium = (...args) => define("medium", ...args);
+const hard = (...args) => define("hard", ...args);
+
+function rank({ value }) {
+  return { A: 14, K: 13, Q: 12, J: 11 }[value] ?? Number(value);
+}
+const face = (card) => ["J", "Q", "K"].includes(card.value);
+const odd = (card) => card.value === "A" || rank(card) % 2 === 1;
+const count = (predicate) => (cards) => cards.filter(predicate).length;
+const red = count((card) => card.color === "red");
+const black = count((card) => card.color === "black");
+
+function groups(cards, key) {
+  const counts = new Map();
+  for (const card of cards)
+    counts.set(card[key], (counts.get(card[key]) ?? 0) + 1);
+  return [...counts.values()].sort((a, b) => b - a);
+}
+const ranks = (cards) => groups(cards, "value");
+const suits = (cards) => groups(cards, "suit");
+const matching = (cards) => ranks(cards)[0] ?? 0;
+const suited = (cards) => suits(cards)[0] ?? 0;
+function twoGroups(groupsOf, first, second) {
+  return (cards) => {
+    const [a = 0, b = 0] = groupsOf(cards);
+    return Math.min(a, first) + Math.min(b, second);
+  };
 }
 
-// Variante com exclusões por type
-export function getRandomMissionByDifficultyExcluding(
-  difficulty,
-  excludeTypes = []
-) {
-  const poolAll = missionsByDifficulty[difficulty] || [];
-  const pool = poolAll.filter((m) => !excludeTypes.includes(m.type));
-  const source = pool.length ? pool : poolAll; // fallback se excluir tudo
-  const base = source[Math.floor(Math.random() * source.length)];
-  return { ...base };
-}
-
-// Sorteia 3 missões (1 fácil, 1 média, 1 difícil)
-export function getInitialMissions(
-  exclude = { easy: [], medium: [], hard: [] }
-) {
-  return [
-    getRandomMissionByDifficultyExcluding("easy", exclude.easy || []),
-    getRandomMissionByDifficultyExcluding("medium", exclude.medium || []),
-    getRandomMissionByDifficultyExcluding("hard", exclude.hard || []),
-  ];
-}
-
-// Sorteia nova missão da mesma dificuldade
-export function getNewMissionOfSameDifficulty(mission) {
-  // Utiliza campo difficulty diretamente, com fallback antigo por pontos
-  let diff = mission.difficulty;
-  if (!diff) {
-    if (mission.points === 5) diff = "medium";
-    else if (mission.points >= 9) diff = "hard";
-    else diff = "easy";
+// Um Ás pode abrir ou encerrar uma sequência, sem dar a volta de K para 2.
+function run(cards, step = 1) {
+  const values = new Set(cards.map(rank));
+  if (values.has(14)) values.add(1);
+  let longest = 0;
+  for (const start of values) {
+    let length = 1;
+    while (values.has(start + length * step)) length++;
+    longest = Math.max(length, longest);
   }
-  let pool = missionsByDifficulty[diff] || missionsByDifficulty.easy;
-  pool = pool.filter((m) => m.type !== mission.type);
-  if (pool.length === 0) pool = missionsByDifficulty[diff];
-  const chosen = pool[Math.floor(Math.random() * pool.length)];
-  return { ...chosen };
+  return longest;
 }
 
-// Converte valor textual para número (A pode valer 14)
-function cardValueToNumber(value) {
-  const map = { A: 14, J: 11, Q: 12, K: 13 };
-  return map[value] || parseInt(value);
+function edges(key, left = 0, right = 4) {
+  return (_, board) => {
+    const a = board[left],
+      b = board[right];
+    return a && b && a[key] === b[key] ? 2 : Number(Boolean(a || b));
+  };
 }
 
-// Verifica se há um flush com no mínimo X cartas do mesmo naipe
-function hasFlush(cards, count) {
-  const suits = {};
-  cards.forEach((c) => {
-    if (!c) return;
-    suits[c.suit] = (suits[c.suit] || 0) + 1;
-  });
-  return Object.values(suits).some((s) => s >= count);
-}
+easy("pair", "Par", "2 cartas de mesmo valor", 3, 2, matching);
+easy("flush", "Trinca de naipe", "3 cartas do mesmo naipe", 3, 3, suited);
+easy("redcard", "No vermelho", "3 cartas vermelhas", 3, 3, red);
+easy("blackcard", "Tinta preta", "3 cartas pretas", 3, 3, black);
+easy(
+  "rainbow3",
+  "Tricolor",
+  "3 naipes diferentes",
+  2,
+  3,
+  (cards) => suits(cards).length,
+);
+easy(
+  "low3",
+  "Jogo baixo",
+  "3 cartas de 2 a 6",
+  3,
+  3,
+  count((c) => rank(c) <= 6),
+);
+easy(
+  "nopair",
+  "Sem repetir",
+  "3 valores diferentes",
+  2,
+  3,
+  (cards) => ranks(cards).length,
+);
+easy("onesuit", "Dupla de naipe", "2 cartas do mesmo naipe", 2, 2, suited);
+easy("facecard", "Dupla da corte", "2 figuras (J, Q ou K)", 3, 2, count(face));
+easy("odd3", "Ímpares", "3 valores ímpares", 3, 3, count(odd));
+easy(
+  "edgeColor",
+  "Ponta a ponta",
+  "Mesma cor nas duas pontas",
+  3,
+  2,
+  edges("color"),
+);
+easy("centerFace", "Trono", "J, Q ou K no centro", 3, 1, (_, b) =>
+  Number(!!b[2] && face(b[2])),
+);
 
+medium("trio", "Trinca", "3 cartas de mesmo valor", 7, 3, matching);
+medium("straight", "Escada", "3 valores consecutivos", 6, 3, (cards) =>
+  run(cards),
+);
+medium(
+  "twopair",
+  "Dois pares",
+  "2 pares de valores diferentes",
+  6,
+  4,
+  twoGroups(ranks, 2, 2),
+);
+medium("flush4", "Quarteto de naipe", "4 cartas do mesmo naipe", 7, 4, suited);
+medium(
+  "even",
+  "Pares",
+  "3 cartas de valor par",
+  5,
+  3,
+  count((c) => !odd(c)),
+);
+medium("straight4", "Escada longa", "4 valores consecutivos", 8, 4, (cards) =>
+  run(cards),
+);
+medium(
+  "high3",
+  "Jogo alto",
+  "3 cartas de 10 a Ás",
+  5,
+  3,
+  count((c) => rank(c) >= 10),
+);
+medium(
+  "foursuits",
+  "Quatro naipes",
+  "1 carta de cada naipe",
+  5,
+  4,
+  (cards) => suits(cards).length,
+);
+medium(
+  "distinct5",
+  "Todos distintos",
+  "5 valores diferentes",
+  5,
+  5,
+  (cards) => ranks(cards).length,
+);
+medium(
+  "colorbalance",
+  "Equilíbrio",
+  "3 cartas de uma cor e 2 da outra",
+  5,
+  5,
+  (cards) => Math.min(3, red(cards)) + Math.min(3, black(cards)),
+);
+medium(
+  "nokings",
+  "Sem rei",
+  "5 cartas sem nenhum K",
+  5,
+  5,
+  count((c) => c.value !== "K"),
+);
+medium("allcourts", "Corte real", "3 figuras (J, Q ou K)", 6, 3, count(face));
+medium(
+  "straight3gap",
+  "Salto duplo",
+  "3 valores de 2 em 2, como 3, 5 e 7",
+  6,
+  3,
+  (cards) => run(cards, 2),
+);
+medium(
+  "aceking",
+  "Dupla real",
+  "Um Ás e um Rei",
+  5,
+  2,
+  (cards) => ranks(cards.filter((c) => rank(c) >= 13)).length,
+);
+medium(
+  "mid3",
+  "Meio-termo",
+  "3 cartas de 7 a 9",
+  6,
+  3,
+  count((c) => rank(c) >= 7 && rank(c) <= 9),
+);
+medium(
+  "noaces",
+  "Sem ás",
+  "5 cartas sem nenhum Ás",
+  5,
+  5,
+  count((c) => c.value !== "A"),
+);
+medium(
+  "twoflush",
+  "Dois duos",
+  "2 cartas de um naipe e 2 de outro",
+  5,
+  4,
+  twoGroups(suits, 2, 2),
+);
+medium("edgeSuit", "Ponte", "Mesmo naipe nas duas pontas", 6, 2, edges("suit"));
+medium(
+  "centerRun",
+  "Passarela",
+  "3 cartas em ordem crescente nos espaços 2, 3 e 4",
+  6,
+  3,
+  (_, b) => {
+    const center = b.slice(1, 4).filter(Boolean);
+    let best = 0;
+    for (let i = 0; i < center.length; i++) {
+      let n = 1;
+      for (
+        let j = i + 1;
+        j < center.length && rank(center[j]) > rank(center[j - 1]);
+        j++
+      )
+        n++;
+      best = Math.max(best, n);
+    }
+    return best;
+  },
+);
+
+hard(
+  "fullhouse",
+  "Full house",
+  "Uma trinca e um par de outro valor",
+  15,
+  5,
+  twoGroups(ranks, 3, 2),
+);
+hard("straight5", "Escada completa", "5 valores consecutivos", 11, 5, (cards) =>
+  run(cards),
+);
+hard("flush5", "Um só naipe", "5 cartas do mesmo naipe", 11, 5, suited);
+hard("quad", "Quadra", "4 cartas de mesmo valor", 18, 4, matching);
+hard(
+  "alternate5",
+  "Zigue-zague",
+  "5 cartas com cores alternadas",
+  11,
+  5,
+  (_, board) => {
+    const matches = board.filter(
+      (c, i) => c && c.color === (i % 2 ? "red" : "black"),
+    ).length;
+    return Math.max(matches, board.filter(Boolean).length - matches);
+  },
+);
+hard(
+  "straightflush",
+  "Escada de naipe",
+  "3 valores consecutivos do mesmo naipe",
+  11,
+  3,
+  (cards) =>
+    Math.max(
+      0,
+      ...cards.map((c) => run(cards.filter((other) => other.suit === c.suit))),
+    ),
+);
+hard("allodd", "Tudo ímpar", "5 valores ímpares", 11, 5, count(odd));
+hard(
+  "alleven",
+  "Tudo par",
+  "5 valores pares",
+  11,
+  5,
+  count((c) => !odd(c)),
+);
+hard("royalcourt", "Baile real", "4 figuras (J, Q ou K)", 12, 4, count(face));
+hard(
+  "norepeat",
+  "Arco-íris",
+  "5 valores diferentes e os 4 naipes",
+  10,
+  5,
+  (cards) => Math.min(ranks(cards).length, suits(cards).length + 1),
+);
+hard(
+  "edgePair",
+  "Espelho",
+  "Mesmo valor nas duas pontas",
+  10,
+  2,
+  edges("value"),
+);
+hard(
+  "suitMirror",
+  "Simetria",
+  "Mesmo naipe em 1 e 5, e em 2 e 4",
+  11,
+  4,
+  (_, b) => edges("suit")(null, b) + edges("suit", 1, 3)(null, b),
+);
+
+export function progress(board, { type }) {
+  const rule = catalog.get(type);
+  return rule
+    ? Math.min(rule.mission.target, rule.measure(board.filter(Boolean), board))
+    : 0;
+}
 export function checkMissionCompleted(board, mission) {
-  const cards = board.filter(Boolean);
+  const rule = catalog.get(mission.type);
+  return Boolean(rule && progress(board, mission) === rule.mission.target);
+}
 
-  // Par
-  if (mission.type === "pair") {
-    if (cards.length < 2) return false;
-    const valueCount = {};
-    cards.forEach((c) => {
-      valueCount[c.value] = (valueCount[c.value] || 0) + 1;
-    });
-    return Object.values(valueCount).some((count) => count >= 2);
-  }
-
-  // Dois pares
-  if (mission.type === "twopair") {
-    if (cards.length < 4) return false;
-    const valueCount = {};
-    cards.forEach((c) => {
-      valueCount[c.value] = (valueCount[c.value] || 0) + 1;
-    });
-    return Object.values(valueCount).filter((count) => count >= 2).length >= 2;
-  }
-
-  // Trio
-  if (mission.type === "trio") {
-    if (cards.length < 3) return false;
-    const valueCount = {};
-    cards.forEach((c) => {
-      valueCount[c.value] = (valueCount[c.value] || 0) + 1;
-    });
-    return Object.values(valueCount).some((count) => count >= 3);
-  }
-
-  // Quadra
-  if (mission.type === "quad") {
-    if (cards.length < 4) return false;
-    const valueCount = {};
-    cards.forEach((c) => {
-      valueCount[c.value] = (valueCount[c.value] || 0) + 1;
-    });
-    return Object.values(valueCount).some((count) => count >= 4);
-  }
-
-  // Flush (3, 4 ou 5 cartas do mesmo naipe)
-  if (["flush", "flush4", "flush5"].includes(mission.type)) {
-    const minCount =
-      mission.type === "flush" ? 3 : mission.type === "flush4" ? 4 : 5;
-    return hasFlush(cards, minCount);
-  }
-
-  // Full House
-  if (mission.type === "fullhouse") {
-    if (cards.length < 5) return false;
-    const valueCount = {};
-    cards.forEach((c) => {
-      valueCount[c.value] = (valueCount[c.value] || 0) + 1;
-    });
-    const counts = Object.values(valueCount).sort((a, b) => b - a);
-    return counts[0] >= 3 && counts[1] >= 2;
-  }
-
-  // Sequência de 3
-  if (mission.type === "straight") {
-    if (cards.length < 3) return false;
-    const sorted = cards
-      .map((c) => cardValueToNumber(c.value))
-      .sort((a, b) => a - b);
-    for (let i = 0; i <= sorted.length - 3; i++) {
-      if (sorted[i + 1] === sorted[i] + 1 && sorted[i + 2] === sorted[i] + 2)
-        return true;
-    }
-    return false;
-  }
-
-  // Sequência de 4
-  if (mission.type === "straight4") {
-    if (cards.length < 4) return false;
-    const sorted = cards
-      .map((c) => cardValueToNumber(c.value))
-      .sort((a, b) => a - b);
-    for (let i = 0; i <= sorted.length - 4; i++) {
-      if (
-        sorted[i + 1] === sorted[i] + 1 &&
-        sorted[i + 2] === sorted[i] + 2 &&
-        sorted[i + 3] === sorted[i] + 3
-      )
-        return true;
-    }
-    return false;
-  }
-
-  // Sequência de 5
-  if (mission.type === "straight5") {
-    if (cards.length < 5) return false;
-    const sorted = cards
-      .map((c) => cardValueToNumber(c.value))
-      .sort((a, b) => a - b);
-    for (let i = 0; i <= sorted.length - 5; i++) {
-      if (
-        sorted[i + 1] === sorted[i] + 1 &&
-        sorted[i + 2] === sorted[i] + 2 &&
-        sorted[i + 3] === sorted[i] + 3 &&
-        sorted[i + 4] === sorted[i] + 4
-      )
-        return true;
-    }
-    return false;
-  }
-  // 3 cartas vermelhas
-  if (mission.type === "redcard") {
-    return cards.filter((c) => c.color === "red").length >= 3;
-  }
-
-  // 3 cartas pretas
-  if (mission.type === "blackcard") {
-    return cards.filter((c) => c.color === "black").length >= 3;
-  }
-
-  // 3 cartas pares
-  if (mission.type === "even") {
-    return (
-      cards.filter((c) => ["2", "4", "6", "8", "10", "Q"].includes(c.value))
-        .length >= 3
-    );
-  }
-
-  // 3 cartas naipes diferentes (rainbow3)
-  if (mission.type === "rainbow3") {
-    if (cards.length < 3) return false;
-    const suits = new Set(cards.map((c) => c.suit));
-    return suits.size >= 3;
-  }
-
-  // 3 baixas (<=6) low3
-  if (mission.type === "low3") {
-    const low = cards.filter((c) => cardValueToNumber(c.value) <= 6);
-    return low.length >= 3;
-  }
-
-  // 3 altas (>=10) high3
-  if (mission.type === "high3") {
-    const high = cards.filter((c) => cardValueToNumber(c.value) >= 10);
-    return high.length >= 3;
-  }
-
-  // Quatro naipes presentes (foursuits)
-  if (mission.type === "foursuits") {
-    if (cards.length < 4) return false;
-    const suits = new Set(cards.map((c) => c.suit));
-    return suits.size === 4;
-  }
-
-  // 5 valores distintos (distinct5)
-  if (mission.type === "distinct5") {
-    if (cards.length < 5) return false;
-    const values = new Set(cards.map((c) => c.value));
-    return values.size === 5;
-  }
-
-  // Alternância de cores em 5 cartas (alternate5) requer board cheio
-  if (mission.type === "alternate5") {
-    if (cards.length < 5) return false;
-    // Usa ordem real dos slots do board (não filtrada) para alternância
-    if (board.length !== 5 || board.some((c) => !c)) return false;
-    const colors = board.map((c) => c.color);
-    const alt1 = colors.every((c, i) => i === 0 || c !== colors[i - 1]);
-    // alt1 garante alternância; precisamos também evitar casos onde duas cores seguidas existem
-    return alt1;
-  }
-
-  // Balanço de cores (colorbalance): exatamente 2 vermelhas e 3 pretas ou 3 vermelhas e 2 pretas
-  if (mission.type === "colorbalance") {
-    if (cards.length < 5) return false;
-    const reds = cards.filter((c) => c.color === "red").length;
-    const blacks = cards.filter((c) => c.color === "black").length;
-    return (reds === 2 && blacks === 3) || (reds === 3 && blacks === 2);
-  }
-
-  // 3 cartas com valores diferentes (nopair - easy)
-  if (mission.type === "nopair") {
-    if (cards.length < 3) return false;
-    const values = new Set(cards.map((c) => c.value));
-    return values.size >= 3;
-  }
-
-  // 2 cartas do mesmo naipe (onesuit - easy)
-  if (mission.type === "onesuit") {
-    if (cards.length < 2) return false;
-    const suits = {};
-    cards.forEach((c) => {
-      suits[c.suit] = (suits[c.suit] || 0) + 1;
-    });
-    return Object.values(suits).some((count) => count >= 2);
-  }
-
-  // 2 figuras J/Q/K (facecard - easy)
-  if (mission.type === "facecard") {
-    const faces = cards.filter((c) => ["J", "Q", "K"].includes(c.value));
-    return faces.length >= 2;
-  }
-
-  // 3 cartas ímpares (odd3 - easy)
-  if (mission.type === "odd3") {
-    const odd = cards.filter((c) =>
-      ["A", "3", "5", "7", "9", "J", "K"].includes(c.value)
-    );
-    return odd.length >= 3;
-  }
-
-  // 5 cartas sem Rei (nokings - medium)
-  if (mission.type === "nokings") {
-    if (cards.length < 5) return false;
-    return !cards.some((c) => c.value === "K");
-  }
-
-  // 3 figuras J/Q/K (allcourts - medium)
-  if (mission.type === "allcourts") {
-    const courts = cards.filter((c) => ["J", "Q", "K"].includes(c.value));
-    return courts.length >= 3;
-  }
-
-  // Sequência de 3 pulando 1 (straight3gap - medium, ex: 3-5-7)
-  if (mission.type === "straight3gap") {
-    if (cards.length < 3) return false;
-    const sorted = cards
-      .map((c) => cardValueToNumber(c.value))
-      .sort((a, b) => a - b);
-    for (let i = 0; i <= sorted.length - 3; i++) {
-      if (sorted[i + 1] === sorted[i] + 2 && sorted[i + 2] === sorted[i] + 4)
-        return true;
-    }
-    return false;
-  }
-
-  // Ás e Rei juntos (aceking - medium)
-  if (mission.type === "aceking") {
-    const hasAce = cards.some((c) => c.value === "A");
-    const hasKing = cards.some((c) => c.value === "K");
-    return hasAce && hasKing;
-  }
-
-  // 3 cartas valor 7-9 (mid3 - medium)
-  if (mission.type === "mid3") {
-    const mid = cards.filter((c) => ["7", "8", "9"].includes(c.value));
-    return mid.length >= 3;
-  }
-
-  // 5 cartas sem Ás (noaces - medium)
-  if (mission.type === "noaces") {
-    if (cards.length < 5) return false;
-    return !cards.some((c) => c.value === "A");
-  }
-
-  // Dois pares de naipes (twoflush - medium: 2 de um + 2 de outro)
-  if (mission.type === "twoflush") {
-    if (cards.length < 4) return false;
-    const suits = {};
-    cards.forEach((c) => {
-      suits[c.suit] = (suits[c.suit] || 0) + 1;
-    });
-    const counts = Object.values(suits).filter((c) => c >= 2);
-    return counts.length >= 2;
-  }
-
-  // Sequência flush de 3 (straightflush - hard)
-  if (mission.type === "straightflush") {
-    if (cards.length < 3) return false;
-    // Agrupa por naipe
-    const bySuit = {};
-    cards.forEach((c) => {
-      if (!bySuit[c.suit]) bySuit[c.suit] = [];
-      bySuit[c.suit].push(cardValueToNumber(c.value));
-    });
-    // Verifica sequência em cada naipe
-    for (const suit in bySuit) {
-      const sorted = bySuit[suit].sort((a, b) => a - b);
-      if (sorted.length < 3) continue;
-      for (let i = 0; i <= sorted.length - 3; i++) {
-        if (sorted[i + 1] === sorted[i] + 1 && sorted[i + 2] === sorted[i] + 2)
-          return true;
-      }
-    }
-    return false;
-  }
-
-  // 5 cartas todas ímpares (allodd - hard)
-  if (mission.type === "allodd") {
-    if (cards.length < 5) return false;
-    return cards.every((c) =>
-      ["A", "3", "5", "7", "9", "J", "K"].includes(c.value)
-    );
-  }
-
-  // 5 cartas todas pares (alleven - hard)
-  if (mission.type === "alleven") {
-    if (cards.length < 5) return false;
-    return cards.every((c) =>
-      ["2", "4", "6", "8", "10", "Q"].includes(c.value)
-    );
-  }
-
-  // 4 figuras (royalcourt - hard)
-  if (mission.type === "royalcourt") {
-    const courts = cards.filter((c) => ["J", "Q", "K"].includes(c.value));
-    return courts.length >= 4;
-  }
-
-  // 5 valores diferentes e 4 naipes diferentes (norepeat - hard)
-  if (mission.type === "norepeat") {
-    if (cards.length < 5) return false;
-    const values = new Set(cards.map((c) => c.value));
-    const suits = new Set(cards.map((c) => c.suit));
-    return values.size === 5 && suits.size === 4;
-  }
-
-  return false;
+function pick(options) {
+  return { ...options[Math.floor(Math.random() * options.length)] };
+}
+export function getRandomMissionByDifficulty(difficulty) {
+  return pick(missionsByDifficulty[difficulty]);
+}
+export function getInitialMissions(exclude = {}) {
+  return Object.entries(missionsByDifficulty).map(([difficulty, pool]) =>
+    pick(pool.filter((m) => !exclude[difficulty]?.includes(m.type))),
+  );
+}
+export function getNewMissionOfSameDifficulty(mission, board = [], avoid = []) {
+  const available = missionsByDifficulty[mission.difficulty].filter(
+    (m) => m.type !== mission.type && !checkMissionCompleted(board, m),
+  );
+  const unique = available.filter((m) => !avoid.includes(m.type));
+  return available.length ? pick(unique.length ? unique : available) : null;
 }

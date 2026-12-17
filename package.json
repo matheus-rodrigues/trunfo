@@ -5,9 +5,9 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "dev": "kill-port 3000 && nodemon server.js",
-    "test": "node --test tests/**/*.test.js",
-    "test:smoke": "node tests/smokeTest.js"
+    "dev": "node --watch server.js",
+    "test": "node --test tests/*.test.js",
+    "test:smoke": "node --test tests/socket.test.js"
   },
   "dependencies": {
     "express": "^4.21.2",
@@ -15,8 +15,9 @@
     "socket.io": "^4.8.1"
   },
   "devDependencies": {
-    "kill-port": "^2.0.1",
-    "nodemon": "^3.1.10",
     "socket.io-client": "^4.8.4"
+  },
+  "engines": {
+    "node": ">=22.14"
   }
 }

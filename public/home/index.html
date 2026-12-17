@@ -1,115 +1,91 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="pt-BR">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Trunfo - Jogo de Cartas</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=Rubik:wght@400;500;600&display=swap"
-      rel="stylesheet"
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#0b4136" />
+    <meta
+      name="description"
+      content="Duele com amigos em uma mesa de cinco cartas. Complete missões secretas e marque 50 pontos para vencer."
     />
+    <title>Trunfo • Duelo de cartas</title>
+    <link rel="icon" href="/src/mark.svg" />
+    <link rel="stylesheet" href="/common.css" />
     <link rel="stylesheet" href="/home/styles.css" />
   </head>
   <body>
-    <div class="container">
-      <!-- Animated Background -->
-      <div class="background-animated"></div>
-
-      <!-- Overlay for better contrast -->
-      <div class="overlay"></div>
-
-      <!-- Main Content -->
-      <div class="content">
-        <h1 class="title">TRUNFO</h1>
-
-        <div class="card">
-          <div class="form-container">
-            <!-- Form -->
-            <div class="input-group">
-              <label for="player-name" class="label">Insira seu nome</label>
-              <input
-                id="player-name"
-                type="text"
-                placeholder="Seu nome"
-                class="input"
-              />
-            </div>
-
-            <!-- Buttons -->
-            <div class="button-group">
-              <button id="btn-room" class="button">Criar sala</button>
-
-              <button id="btn-code" class="button">
-                Inserir código de jogo
-              </button>
-
-              <button id="btn-random" class="button">
-                Jogar contra aleatório
-              </button>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- Modal de Erro -->
-    <div
-      id="modal-error"
-      class="modal hidden"
-      aria-hidden="true"
-      role="alertdialog"
-      aria-modal="true"
-    >
-      <div class="modal-content">
-        <button class="modal-close" id="modal-error-close" aria-label="Fechar">
-          &times;
+    <div class="frame" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+    <header>
+      <div class="suits" aria-hidden="true">♠ <b>♥</b> ♣ <b>♦</b></div>
+      <div class="tools">
+        <button class="tool" id="sound" aria-label="Som"></button
+        ><button class="tool named" id="help" data-icon="help">
+          Como jogar
         </button>
-        <h2 class="modal-title">Ops...</h2>
-        <p id="modal-error-message" class="modal-message">Ocorreu um erro.</p>
-        <div class="modal-actions">
-          <button id="modal-error-ok" class="button">OK</button>
-        </div>
       </div>
-    </div>
-
-    <!-- Modal Código da Sala -->
-    <div
-      id="modal-code"
-      class="modal hidden"
-      aria-hidden="true"
-      role="dialog"
-      aria-modal="true"
-    >
-      <div class="modal-content">
-        <button class="modal-close" id="modal-code-close" aria-label="Fechar">
-          &times;
-        </button>
-        <h2 class="modal-title">Entrar com código</h2>
-        <div class="input-group" style="margin-bottom: 1rem">
-          <label for="join-room-code" class="label">Código da sala</label>
-          <input
-            id="join-room-code"
-            type="text"
-            maxlength="10"
-            placeholder="Ex: ABCDE"
-            class="input"
+    </header>
+    <main>
+      <section class="poster">
+        <h1>Trunfo</h1>
+        <img
+          src="/src/gato.webp"
+          alt="Gato preto de lenço vermelho exibindo três ases"
+          width="1140"
+          height="760"
+        />
+        <div class="ribbon">Duelo de cartas</div>
+      </section>
+      <form class="paper" id="lobby">
+        <span class="corner" aria-hidden="true">A<span>♠</span></span>
+        <h2 id="heading">Bora jogar?</h2>
+        <p class="tag" id="tag">2 jogadores • 5 espaços • 50 pontos</p>
+        <label for="player-name">Seu nome</label>
+        <div class="field">
+          <span data-icon="user"></span
+          ><input
+            id="player-name"
+            placeholder="Como quer ser chamado?"
+            autocomplete="nickname"
+            maxlength="20"
           />
         </div>
-        <div class="modal-actions" style="gap: 0.5rem">
-          <button
-            id="modal-code-cancel"
-            class="button"
-            style="border-color: #aaa; color: #444"
-          >
-            Cancelar
-          </button>
-          <button id="modal-code-confirm" class="button">Entrar</button>
+        <div id="code-field" hidden>
+          <label for="room-code">Código da sala</label>
+          <input
+            id="room-code"
+            maxlength="5"
+            placeholder="ABCDE"
+            autocapitalize="characters"
+            autocomplete="off"
+            spellcheck="false"
+          />
         </div>
-      </div>
-    </div>
-
-    <script src="/home/script.js"></script>
+        <p id="error" role="alert" hidden></p>
+        <div id="menu">
+          <button class="btn gold" data-icon="plus" value="create-room">
+            Criar sala
+          </button>
+          <button class="btn green" data-icon="key" type="button" id="code">
+            Entrar com código
+          </button>
+          <div class="divider">ou</div>
+          <button class="btn" data-icon="shuffle" value="join-random">
+            Partida aleatória
+          </button>
+          <button class="train" data-icon="robot" value="practice">
+            Treinar com o Gato
+          </button>
+        </div>
+        <div id="join" hidden>
+          <button class="btn gold" value="join-room" data-icon="arrow">
+            Entrar na sala
+          </button>
+          <button type="button" class="train" id="back">Voltar</button>
+        </div>
+        <span class="corner end" aria-hidden="true">A<span>♠</span></span>
+      </form>
+    </main>
+    <footer aria-hidden="true"><span>✦</span></footer>
+    <script type="module" src="/home/script.js"></script>
   </body>
 </html>

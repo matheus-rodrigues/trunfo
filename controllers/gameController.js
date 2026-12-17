@@ -1,349 +1,239 @@
+import { randomBytes, randomInt } from "node:crypto";
 import { GameModel } from "../models/gameModel.js";
-import crypto from "crypto";
 
-// Estruturas para salas e pareamento
-const rooms = new Map(); // roomCode -> { code, mode, game, players: Map<playerId, meta> }
-const playerToRoom = new Map(); // playerId -> roomCode
-const waitingRandomRooms = []; // roomCodes aguardando adversário aleatório
-const sessionTokens = new Map(); // playerId -> sessionToken
+const alphabet = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+const codeOf = (value) =>
+  typeof value === "string" ? value.trim().toUpperCase() : "";
+const text = (value, length) =>
+  typeof value === "string" ? value.trim().slice(0, length) : "";
+const BOT = "bot";
 
-// Gera um token de sessão único e seguro
-function generateSessionToken() {
-  return crypto.randomBytes(32).toString("hex");
+function startRound(room) {
+  room.game = new GameModel();
+  room.votes.clear();
+  const seats = [...room.seats];
+  if (room.reverse) seats.reverse();
+  for (const [id, seat] of seats) {
+    room.game.addPlayer(id, seat.name);
+    if (id !== BOT && !seat.socket) room.game.removePlayer(id);
+  }
 }
 
-// Gera um playerId único
-function generatePlayerId() {
-  return "p_" + crypto.randomBytes(16).toString("hex");
+function practiceMove(game) {
+  const moves = [];
+  game.previews(game.players[BOT]).forEach((row, cardIndex) =>
+    row.forEach((points, slotIndex) => {
+      if (points !== null) moves.push({ cardIndex, slotIndex, points });
+    }),
+  );
+  const best = Math.max(...moves.map((m) => m.points));
+  const options = moves.filter((m) => m.points === best);
+  return options[randomInt(options.length)];
 }
 
-function generateRoomCode() {
-  const alphabet = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
-  let code = "";
-  do {
-    code = Array.from({ length: 5 })
-      .map(() => alphabet[Math.floor(Math.random() * alphabet.length)])
-      .join("");
-  } while (rooms.has(code));
-  return code;
-}
+export function setupRooms(
+  app,
+  io,
+  limiter,
+  { grace = 120_000, idle = 30 * 60_000, think = 1550 } = {},
+) {
+  const rooms = new Map();
 
-// Valida o token de sessão
-function validateSession(playerId, sessionToken) {
-  return sessionTokens.get(playerId) === sessionToken;
-}
+  function close(room, reason) {
+    if (!rooms.delete(room.code)) return;
+    clearTimeout(room.expiry);
+    clearTimeout(room.botTimer);
+    for (const seat of room.seats.values()) {
+      clearTimeout(seat.timeout);
+      seat.socket?.emit("closed", reason);
+      seat.socket?.disconnect(true);
+    }
+  }
 
-function normalizeCode(code) {
-  return typeof code === "string" ? code.trim().toUpperCase() : "";
-}
+  function expireLater(room, seat) {
+    clearTimeout(seat.timeout);
+    seat.timeout = setTimeout(
+      () => close(room, "O tempo para reconectar acabou."),
+      grace,
+    ).unref();
+  }
 
-function ensureRoom(code, mode = "code") {
-  if (!rooms.has(code)) {
-    rooms.set(code, {
-      code,
+  function touch(room) {
+    clearTimeout(room.expiry);
+    room.expiry = setTimeout(
+      () => close(room, "Sala encerrada por inatividade."),
+      idle,
+    ).unref();
+  }
+
+  function publish(room) {
+    const game = room.game;
+    for (const [id, seat] of room.seats) {
+      seat.socket?.emit("state", {
+        ...game.getState(id),
+        mode: room.mode,
+        votes: [...room.votes],
+      });
+    }
+    clearTimeout(room.botTimer);
+    if (game.isReady() && game.currentTurn === BOT) {
+      room.botTimer = setTimeout(() => {
+        const { cardIndex, slotIndex } = practiceMove(game);
+        game.playCard(BOT, cardIndex, slotIndex);
+        publish(room);
+      }, think).unref();
+    }
+  }
+
+  function create(mode) {
+    let code;
+    do {
+      code = Array.from(
+        { length: 5 },
+        () => alphabet[randomInt(alphabet.length)],
+      ).join("");
+    } while (rooms.has(code));
+    const room = {
       mode,
-      game: new GameModel(),
-      players: new Map(),
-    });
+      code,
+      seats: new Map(),
+      votes: new Set(),
+      reverse: false,
+    };
+    rooms.set(code, room);
+    return room;
   }
-  return rooms.get(code);
-}
 
-function registerPlayer(room, playerId, playerName) {
-  if (room.players.size >= 2 && !room.players.has(playerId)) {
-    throw new Error("Sala cheia");
-  }
-  const meta = room.players.get(playerId) || {};
-  meta.name = playerName || meta.name || `Jogador ${room.players.size + 1}`;
-  meta.socketId = null;
-  meta.connected = false;
-  room.players.set(playerId, meta);
-  playerToRoom.set(playerId, room.code);
-}
-
-function cleanupRoomIfEmpty(roomCode) {
-  const room = rooms.get(roomCode);
-  if (!room) return;
-  const activePlayers = room.game ? Object.keys(room.game.players || {}) : [];
-  const hasActive =
-    activePlayers.length > 0 ||
-    Array.from(room.players.values()).some((p) => p.connected);
-  if (!hasActive) {
-    rooms.delete(roomCode);
-    const index = waitingRandomRooms.indexOf(roomCode);
-    if (index !== -1) waitingRandomRooms.splice(index, 1);
-    room.players.forEach((_, pid) => playerToRoom.delete(pid));
-  }
-}
-
-export function setupLobbyRoutes(app, rateLimiter) {
-  app.post("/api/create-room", rateLimiter, (req, res) => {
-    const { playerName } = req.body || {};
-    if (!playerName || typeof playerName !== "string" || !playerName.trim()) {
-      return res
-        .status(400)
-        .json({ error: "Nome do jogador é obrigatório." });
-    }
-
-    // Gera playerId e token no servidor
-    const playerId = generatePlayerId();
-    const sessionToken = generateSessionToken();
-    sessionTokens.set(playerId, sessionToken);
-
-    const roomCode = generateRoomCode();
-    const room = ensureRoom(roomCode, "code");
-
-    try {
-      registerPlayer(room, playerId, playerName.trim().slice(0, 50));
-    } catch (err) {
-      return res.status(400).json({ error: err.message });
-    }
-
-    return res.json({ roomCode, playerId, sessionToken });
-  });
-
-  app.post("/api/join-room", rateLimiter, (req, res) => {
-    const { playerName, roomCode } = req.body || {};
-    if (!playerName || typeof playerName !== "string" || !playerName.trim()) {
-      return res.status(400).json({
-        error: "Nome do jogador é obrigatório.",
-      });
-    }
-    if (!roomCode || typeof roomCode !== "string") {
-      return res.status(400).json({
-        error: "Código da sala é obrigatório.",
-      });
-    }
-
-    const normalized = normalizeCode(roomCode);
-    const room = rooms.get(normalized);
-    if (!room) {
-      return res.status(404).json({ error: "Sala não encontrada." });
-    }
-
-    // Gera playerId e token no servidor
-    const playerId = generatePlayerId();
-    const sessionToken = generateSessionToken();
-    sessionTokens.set(playerId, sessionToken);
-
-    try {
-      registerPlayer(room, playerId, playerName.trim().slice(0, 50));
-    } catch (err) {
-      return res.status(400).json({ error: err.message });
-    }
-
-    return res.json({ roomCode: normalized, playerId, sessionToken });
-  });
-
-  app.post("/api/join-random", rateLimiter, (req, res) => {
-    const { playerName } = req.body || {};
-    if (!playerName || typeof playerName !== "string" || !playerName.trim()) {
-      return res
-        .status(400)
-        .json({ error: "Nome do jogador é obrigatório." });
-    }
-
-    // Gera playerId e token no servidor
-    const playerId = generatePlayerId();
-    const sessionToken = generateSessionToken();
-    sessionTokens.set(playerId, sessionToken);
-
-    let roomCode;
-    while (waitingRandomRooms.length) {
-      const candidate = waitingRandomRooms.shift();
-      const candidateRoom = rooms.get(candidate);
-      if (candidateRoom && candidateRoom.players.size < 2) {
-        roomCode = candidate;
-        try {
-          registerPlayer(candidateRoom, playerId, playerName.trim().slice(0, 50));
-        } catch (err) {
-          return res.status(400).json({ error: err.message });
-        }
-        candidateRoom.mode = "random";
-        return res.json({ roomCode, playerId, sessionToken });
+  function lobby(action) {
+    return (req, res) => {
+      const name = text(req.body?.playerName, 20);
+      if (!name)
+        return res.status(400).json({ error: "Digite seu nome para jogar." });
+      let room;
+      if (action === "join") {
+        room = rooms.get(codeOf(req.body?.roomCode));
+        if (!room || room.mode !== "code")
+          return res
+            .status(404)
+            .json({ error: "Sala não encontrada. Confira o código." });
+        if (room.seats.size === 2)
+          return res
+            .status(409)
+            .json({ error: "Essa sala já tem dois jogadores." });
+      } else if (action === "random") {
+        room = [...rooms.values()].find(
+          (candidate) =>
+            candidate.mode === "random" &&
+            candidate.seats.size === 1 &&
+            [...candidate.seats.values()][0].socket !== null,
+        );
       }
-    }
+      room ??= create(action);
+      const playerId = randomBytes(16).toString("hex");
+      const sessionToken = randomBytes(32).toString("hex");
+      const seat = { name, sessionToken };
+      room.seats.set(playerId, seat);
+      if (action === "practice") room.seats.set(BOT, { name: "Gato" });
+      if (!room.game) startRound(room);
+      else {
+        room.game.addPlayer(playerId, name);
+        room.game.removePlayer(playerId);
+      }
+      expireLater(room, seat);
+      touch(room);
+      res
+        .set("Cache-Control", "no-store")
+        .json({ roomCode: room.code, playerId, sessionToken, mode: room.mode });
+    };
+  }
+  app.post("/api/create-room", limiter, lobby("code"));
+  app.post("/api/join-room", limiter, lobby("join"));
+  app.post("/api/join-random", limiter, lobby("random"));
+  app.post("/api/practice", limiter, lobby("practice"));
 
-    roomCode = generateRoomCode();
-    const room = ensureRoom(roomCode, "random");
-
-    try {
-      registerPlayer(room, playerId, playerName.trim().slice(0, 50));
-    } catch (err) {
-      return res.status(400).json({ error: err.message });
-    }
-
-    waitingRandomRooms.push(roomCode);
-    return res.json({ roomCode, playerId, sessionToken });
-  });
-}
-
-export function setupGameController(io) {
-  io.on("connection", (socket) => {
-    const auth = socket.handshake.auth || {};
-    const playerId = auth.playerId;
-    const sessionToken = auth.sessionToken;
-    const playerName = auth.playerName;
-    const roomCode = normalizeCode(auth.roomCode);
-
-    // Validação de autenticação
-    if (!playerId || !sessionToken || !roomCode) {
-      socket.emit(
-        "errorMessage",
-        "Não foi possível identificar a sala ou o jogador."
+  io.use((socket, next) => {
+    const { roomCode, playerId, sessionToken } = socket.handshake.auth ?? {};
+    const room = rooms.get(codeOf(roomCode));
+    const seat = room?.seats.get(playerId);
+    if (!seat || !seat.sessionToken || seat.sessionToken !== sessionToken)
+      return next(
+        new Error("Sala ou sessão expirada. Entre em uma nova partida."),
       );
-      socket.disconnect(true);
-      return;
-    }
+    socket.data = { room, seat, id: playerId };
+    next();
+  });
 
-    // Valida o token de sessão
-    if (!validateSession(playerId, sessionToken)) {
-      socket.emit("errorMessage", "Sessão inválida ou expirada.");
-      socket.disconnect(true);
-      return;
-    }
+  io.on("connection", (socket) => {
+    const { room, seat, id } = socket.data;
+    const old = seat.socket;
+    seat.socket = socket;
+    old?.emit("closed", "Partida aberta em outra aba.");
+    old?.disconnect(true);
+    clearTimeout(seat.timeout);
+    room.game.addPlayer(id, seat.name);
+    socket.join(room.code);
+    publish(room);
 
-    const room = rooms.get(roomCode);
-    if (!room) {
-      socket.emit("errorMessage", "Sala inexistente ou expirada.");
-      socket.disconnect(true);
-      return;
-    }
-
-    const meta = room.players.get(playerId) || {};
-    meta.name = playerName || meta.name || `Jogador ${room.players.size + 1}`;
-    meta.socketId = socket.id;
-    meta.connected = true;
-    room.players.set(playerId, meta);
-    playerToRoom.set(playerId, roomCode);
-
-    socket.join(roomCode);
-
-    room.game.addPlayer(playerId, meta.name);
-
-    if (room.game.isReady()) {
-      const idx = waitingRandomRooms.indexOf(roomCode);
-      if (idx !== -1) waitingRandomRooms.splice(idx, 1);
-    }
-
-    const emitState = () => {
-      io.to(roomCode).emit("state", room.game.getState());
-    };
-
-    emitState();
-
-    if (!room.game.isReady()) {
-      io.to(roomCode).emit("waiting", "Aguardando jogadores...");
-    } else {
-      // Notifica a sala que o jogador entrou
-      socket.to(roomCode).emit("systemMessage", {
-        message: `${meta.name} entrou na partida`,
-      });
-    }
-
-    // Throttling simples: limita eventos por socket
-    const throttle = {
-      chatMessage: { lastTime: 0, minInterval: 500 }, // 500ms entre mensagens
-      playCard: { lastTime: 0, minInterval: 300 }, // 300ms entre jogadas
-    };
-
-    // Handler de mensagens do chat
-    socket.on("chatMessage", ({ message }) => {
-      // Throttling
-      const now = Date.now();
-      if (now - throttle.chatMessage.lastTime < throttle.chatMessage.minInterval) {
-        return; // Ignora silenciosamente se muito rápido
+    // Não deixe uma aba substituída executar eventos já enfileirados.
+    let windowStart = Date.now(),
+      actions = 0;
+    socket.use((_, next) => {
+      if (seat.socket !== socket || !rooms.has(room.code)) return;
+      if (Date.now() - windowStart >= 1000) {
+        actions = 0;
+        windowStart = Date.now();
       }
-      throttle.chatMessage.lastTime = now;
-
-      if (!message || typeof message !== "string") return;
-
-      const sanitized = message.trim().slice(0, 200);
-      if (!sanitized) return;
-
-      // Validação adicional: remove caracteres potencialmente perigosos
-      const safe = sanitized.replace(/[<>]/g, "");
-
-      io.to(roomCode).emit("chatMessage", {
-        playerName: meta.name,
-        message: safe,
+      if (++actions > 30) {
+        if (actions === 31) socket.emit("errorMessage", "Aguarde um instante.");
+        return;
+      }
+      next();
+    });
+    let lastMessage = 0;
+    socket.on("chatMessage", (payload) => {
+      const message = text(payload?.message, 200);
+      if (!message || Date.now() - lastMessage < 400) return;
+      lastMessage = Date.now();
+      io.to(room.code).emit("chatMessage", {
+        id,
+        playerName: seat.name,
+        message,
       });
     });
 
-    socket.on("playCard", ({ cardIndex, slotIndex }) => {
-      // Throttling
-      const now = Date.now();
-      if (now - throttle.playCard.lastTime < throttle.playCard.minInterval) {
-        socket.emit("errorMessage", "Aguarde um momento antes de jogar novamente.");
+    function act(result) {
+      if (result.error) return socket.emit("errorMessage", result.error);
+      touch(room);
+      publish(room);
+    }
+    socket.on("playCard", (data) =>
+      act(room.game.playCard(id, data?.cardIndex, data?.slotIndex)),
+    );
+    socket.on("swapMission", (data) =>
+      act(room.game.swapMission(id, data?.index)),
+    );
+    socket.on("rematch", () => {
+      if (!room.game.gameOver || !room.game.isReady() || room.votes.has(id))
         return;
+      room.votes.add(id);
+      if (room.mode === "practice" || room.votes.size === 2) {
+        room.reverse = !room.reverse;
+        startRound(room);
       }
-      throttle.playCard.lastTime = now;
-
-      // Converte para inteiros para validação
-      const cardIdx = parseInt(cardIndex, 10);
-      const slotIdx = parseInt(slotIndex, 10);
-
-      // O gameModel já valida, mas fazemos uma verificação básica aqui também
-      if (!Number.isInteger(cardIdx) || !Number.isInteger(slotIdx)) {
-        socket.emit("errorMessage", "Dados inválidos.");
-        return;
-      }
-
-      const result = room.game.playCard(playerId, cardIdx, slotIdx);
-      if (result.error) {
-        socket.emit("errorMessage", result.error);
-        return;
-      }
-
-      // Se houver missões completas, emite evento de notificação para a sala
-      if (result.completedMissions && result.completedMissions.length > 0) {
-        result.completedMissions.forEach((completion) => {
-          io.to(roomCode).emit("missionCompleted", {
-            playerId: completion.playerId,
-            playerName: completion.playerName,
-            mission: completion.mission,
-            board: completion.boardSnapshot,
-          });
-        });
-      }
-
-      // Se o jogo terminou, emite evento de fim de jogo
-      if (result.gameOver) {
-        io.to(roomCode).emit("gameOver", result.gameOver);
-      }
-
-      emitState();
+      touch(room);
+      publish(room);
     });
-
+    socket.on("leave", () => close(room, "Um jogador saiu da sala."));
     socket.on("disconnect", () => {
-      const currentRoomCode = playerToRoom.get(playerId);
-      const currentRoom = currentRoomCode ? rooms.get(currentRoomCode) : null;
-      if (!currentRoom) {
-        playerToRoom.delete(playerId);
-        return;
-      }
-
-      const info = currentRoom.players.get(playerId);
-      if (info) {
-        // Notifica a sala que o jogador saiu
-        socket.to(currentRoomCode).emit("systemMessage", {
-          message: `${info.name} saiu da partida`,
-        });
-
-        info.connected = false;
-        info.socketId = null;
-        currentRoom.players.set(playerId, info);
-      }
-
-      currentRoom.game.removePlayer(playerId);
-
-      if (!currentRoom.game.isReady()) {
-        io.to(currentRoomCode).emit("waiting", "Aguardando jogadores...");
-      }
-
-      io.to(currentRoomCode).emit("state", currentRoom.game.getState());
-
-      cleanupRoomIfEmpty(currentRoomCode);
+      if (seat.socket !== socket || !rooms.has(room.code)) return;
+      seat.socket = null;
+      room.game.removePlayer(id);
+      expireLater(room, seat);
+      publish(room);
     });
   });
+  return () => {
+    for (const room of rooms.values())
+      close(room, "Servidor reiniciando. Abra uma nova sala.");
+  };
 }

@@ -1,6 +1,6 @@
 # Trunfo
 
-Duelo de cartas em português para duas pessoas. Crie uma sala e compartilhe o convite, entre na fila aleatória ou treine contra o Gato. O treino usa a mesma mesa e as mesmas regras do duelo. O Gato escolhe uma das jogadas que mais pontuam para ele, sem consultar a mão ou as missões do rival.
+Duelo de gatos em pixel art para duas pessoas. Crie uma sala e compartilhe o convite, entre na fila aleatória ou treine contra o Gato. O treino usa a mesma mesa e as mesmas regras do duelo. Fagulha escolhe uma das jogadas que mais causam dano, sem consultar a mão ou as missões do rival.
 
 ## Jogar localmente
 
@@ -20,13 +20,13 @@ Abra [localhost:3000](http://localhost:3000). Para simular uma dupla, crie uma s
 
 ## Regras
 
-1. Cada pessoa recebe quatro cartas e três missões secretas, uma de cada dificuldade. O primeiro jogador da sala começa. Na revanche, a ordem se inverte.
+1. Cada gato começa com 50 de vida, quatro cartas e três missões secretas, uma de cada dificuldade. O primeiro jogador da sala começa. Na revanche, os gatos recuperam toda a vida e a ordem se inverte.
 2. Selecione uma carta e depois um dos cinco espaços vazios. Com a mesa cheia, substitua qualquer carta que esteja desbloqueada. As duas posições usadas mais recentemente ficam protegidas. A mão é reposta a cada jogada. Quando o monte acaba, os descartes voltam embaralhados.
-3. A mesa vale para os dois. Os dois podem pontuar na mesma jogada. O número dourado em cada posição prevê apenas os seus pontos. Toda missão concluída é substituída por outra do mesmo nível que ainda não esteja resolvida. Uma vez por partida, você pode trocar uma missão na sua vez e ainda jogar.
+3. Cada missão concluída causa dano ao rival, mesmo fora do seu turno. Missões simultâneas somam dano. Os dois gatos podem atacar na mesma jogada. O número dourado em cada posição prevê apenas o seu ataque. Toda missão concluída é substituída por outra do mesmo nível que ainda não esteja resolvida. Uma vez por partida, você pode trocar uma missão na sua vez e ainda jogar.
 4. J, Q e K valem 11, 12 e 13. O Ás é alto para comparação e ímpar para paridade. Pode abrir ou fechar sequências, sem ligar K a 2. Só importa a posição das cartas quando a descrição diz isso.
-5. Vence quem tiver o maior placar a partir de 50 pontos. Em caso de empate, a partida segue até o desempate. A revanche online exige o aceite dos dois.
+5. O gato que ficar sem vida perde. Os ataques são simultâneos. Se ambos chegarem a zero na mesma jogada, o nocaute duplo encerra a partida em empate. A revanche online exige o aceite dos dois.
 
-O [catálogo de 43 missões](models/utils/missionUtils.js) reúne descrições, pontos e critérios de progresso. O mesmo cálculo produz a prévia e a pontuação no servidor.
+O [catálogo de 43 missões](models/utils/missionUtils.js) reúne descrições, valores de dano e critérios de progresso. O servidor usa as mesmas regras para prever e aplicar dano.
 
 ## Operação no Render
 
@@ -47,4 +47,6 @@ O build para se algum teste falhar. Após o deploy, confira a rota de saúde e f
 
 ## Recursos visuais
 
-O baralho SVG original tem as fileiras de paus, copas, espadas e ouros. O [Gato](public/src/gato.webp) foi criado com o gerador de imagens integrado ([prompt](docs/gato-prompt.txt)). DM Sans, Fraunces e Shrikhand são servidas localmente com as [licenças](public/fonts/) do SIL Open Font License.
+A [arena](public/arena) e as [cartas](public/game/cards.js) são desenhadas em Canvas. O gato preto e o laranja mantêm as cores na revanche e cada jogador vê seu próprio gato à esquerda. A preferência de movimento reduzido do sistema desativa as animações sem ocultar o dano recebido. DM Sans, Jersey 10 e Press Start 2P são servidas localmente com as [licenças](public/fonts/) SIL Open Font License.
+
+O [baralho anterior](docs/PlayingCards.svg) e a [primeira ilustração do Gato](docs/gato.webp) estão preservados na pasta de referência.

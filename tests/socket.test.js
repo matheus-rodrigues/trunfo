@@ -63,10 +63,11 @@ test(
       assert.equal(view.players[me.playerId].hand.length, 4);
       assert.equal(view.players[me.playerId].missions.length, 3);
       assert.deepEqual(Object.keys(view.players[rival.playerId]).sort(), [
+        "cat",
         "disconnected",
+        "hp",
         "id",
         "name",
-        "points",
       ]);
       assert.ok(!JSON.stringify(view).includes(rival.sessionToken));
     }
@@ -117,7 +118,7 @@ test(
 );
 
 test(
-  "fila, partida completa, placar, privacidade do vencedor e revanche",
+  "fila, partida completa, vida, privacidade do vencedor e revanche",
   opts,
   async (t) => {
     const { post, connect } = await setup(t);
@@ -151,12 +152,21 @@ test(
       socket.emit("playCard", moves[Math.floor(Math.random() * moves.length)]);
       [[s1], [s2]] = await next;
       assert.deepEqual(s1.board, s2.board);
-      assert.equal(s1.players[turn].points, player.points + best);
+      const target = turn === a.playerId ? b.playerId : a.playerId;
+      assert.equal(s1.lastMove.damage[target], best);
+      assert.equal(
+        s1.players[target].hp,
+        Math.max(0, view.players[target].hp - best),
+      );
+      assert.equal(s1.players[target].hp, s2.players[target].hp);
       assert.equal(s1.players[a.playerId].hand.length, 4);
     }
     assert.ok(s1.gameOver);
-    assert.ok(s1.winner.points >= 50);
-    assert.equal(s1.winner.hand, undefined);
+    assert.ok(Object.values(s1.players).some((p) => p.hp === 0));
+    if (s1.winner) {
+      assert.ok(s1.winner.hp > 0);
+      assert.equal(s1.winner.hand, undefined);
+    } else assert.ok(Object.values(s1.players).every((p) => p.hp === 0));
     const voted = once(second, "state");
     first.emit("rematch");
     assert.deepEqual((await voted)[0].votes, [a.playerId]);
@@ -165,7 +175,15 @@ test(
     const [fresh] = await again;
     assert.equal(fresh.currentTurn, b.playerId);
     assert.equal(fresh.gameOver, false);
-    assert.equal(fresh.players[a.playerId].points, 0);
+    assert.notEqual(
+      fresh.players[a.playerId].cat,
+      fresh.players[b.playerId].cat,
+    );
+    for (const p of Object.values(fresh.players)) {
+      assert.equal(p.hp, 50);
+      assert.equal(p.cat, s1.players[p.id].cat);
+    }
+    assert.equal(fresh.lastMove, null);
     assert.deepEqual(fresh.board, Array(5).fill(null));
   },
 );

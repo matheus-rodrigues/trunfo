@@ -208,7 +208,7 @@ describe("GameModel", () => {
         null,
       ];
       const p1 = game.players.player1;
-      const initialPoints = p1.points;
+      const initialHp = game.players.player2.hp;
       p1.missions = [
         {
           type: "pair",
@@ -226,10 +226,10 @@ describe("GameModel", () => {
       ];
       game.currentTurn = "player1";
       game.playCard("player1", 0, 1);
-      const finalPoints = p1.points;
+      const finalHp = game.players.player2.hp;
       assert.ok(
-        finalPoints >= initialPoints + 3,
-        "Player should have scored at least 3 points from pair mission",
+        finalHp <= initialHp - 3,
+        "Pair should damage the rival by at least 3 HP",
       );
     });
 
@@ -291,14 +291,14 @@ describe("GameModel", () => {
   });
 
   describe("win condition", () => {
-    test("should detect win at 50 points", () => {
+    test("should detect knockout at zero HP", () => {
       const player = game.players.player1;
-      player.points = 47;
+      game.players.player2.hp = 3;
       player.missions = [{ type: "pair", points: 3, difficulty: "easy" }];
       game.board[0] = { value: "5", suit: "♥", color: "red" };
       player.hand[0] = { value: "5", suit: "♣", color: "black" };
       const result = game.playCard("player1", 0, 1);
-      assert.equal(player.points, 50);
+      assert.equal(game.players.player2.hp, 0);
       assert.ok(result.gameOver);
       assert.ok(game.gameOver);
       assert.strictEqual(game.winner.id, "player1");

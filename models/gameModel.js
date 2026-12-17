@@ -6,11 +6,12 @@ import {
   progress,
 } from "./utils/missionUtils.js";
 
-export const GOAL = 50;
-const summary = ({ id, name, points, disconnected }) => ({
+export const MAX_HP = 50;
+const summary = ({ id, name, hp, cat, disconnected }) => ({
   id,
   name,
-  points,
+  hp,
+  cat,
   disconnected,
 });
 
@@ -53,7 +54,8 @@ export class GameModel {
       hand: Array.from({ length: 4 }, () => this.drawCard()),
       missions: getInitialMissions(exclude),
       completedMissions: [],
-      points: 0,
+      hp: MAX_HP,
+      cat: first ? "tabby" : "shadow",
       disconnected: false,
       canSwap: true,
     };
@@ -141,28 +143,34 @@ export class GameModel {
 
     const players = Object.values(this.players);
     const completedMissions = [];
+    const damage = Object.fromEntries(players.map((p) => [p.id, 0]));
     for (const p of players) {
       p.missions = p.missions.map((mission) => {
         if (!checkMissionCompleted(this.board, mission)) return mission;
-        p.points += mission.points;
+        const target = players.find((other) => other !== p);
+        damage[target.id] += mission.points;
         p.completedMissions.push(mission);
         completedMissions.push({ playerId: p.id, playerName: p.name, mission });
         return this.replacement(p, mission);
       });
     }
 
-    this.lastMove = { id, card, slotIndex, completedMissions };
+    // Só resolva o nocaute depois de calcular todos os golpes da mesa.
+    for (const p of players) p.hp = Math.max(0, p.hp - damage[p.id]);
+    this.lastMove = { id, card, slotIndex, completedMissions, damage };
     this.turnCount++;
-    const [leader, other] = [...players].sort((a, b) => b.points - a.points);
-    // Em empate acima da meta, segue até alguém abrir vantagem.
-    if (leader.points >= GOAL && leader.points > other.points) {
-      this.gameOver = true;
-      this.winner = summary(leader);
-    }
+    this.gameOver = players.some((p) => p.hp === 0);
+    const survivor = players.find((p) => p.hp > 0);
+    this.winner = this.gameOver && survivor ? summary(survivor) : null;
     this.currentTurn = this.gameOver
       ? null
       : players.find((p) => p.id !== id).id;
-    return { success: true, completedMissions, gameOver: this.winner };
+    return {
+      success: true,
+      completedMissions,
+      gameOver: this.gameOver,
+      winner: this.winner,
+    };
   }
 
   getState(viewerId) {
@@ -190,7 +198,7 @@ export class GameModel {
       turnCount: this.turnCount,
       gameOver: this.gameOver,
       winner: this.winner,
-      goal: GOAL,
+      maxHp: MAX_HP,
       lastMove: this.lastMove,
     };
   }

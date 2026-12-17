@@ -1,3 +1,5 @@
+import { createArena } from "/arena/arena.js";
+createArena(document.getElementById("landscape"), true);
 import { $, tone } from "/common.js";
 const name = $("player-name"),
   code = $("room-code"),
@@ -10,7 +12,7 @@ function toggle(join) {
   $("heading").textContent = join ? "Entrar na sala" : "Bora jogar?";
   $("tag").textContent = join
     ? "Use o código de cinco caracteres."
-    : "2 jogadores • 5 espaços • 50 pontos";
+    : "2 jogadores • 5 espaços • 50 de vida";
   error.hidden = true;
   if (join && name.value.trim()) code.focus();
   else name.focus({ preventScroll: true });

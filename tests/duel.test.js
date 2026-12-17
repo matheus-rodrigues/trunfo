@@ -67,34 +67,51 @@ test("as missões têm tipos únicos e progresso inicial zero", () => {
     assert.equal(progress(Array(5).fill(null), m), 0, m.type);
 });
 
-test("pontuação simultânea respeita o maior placar e desempata na jogada seguinte", () => {
-  for (const [startB, winner] of [
-    [48, "b"],
-    [47, null],
+test("golpes simultâneos respeitam a vida restante e permitem nocaute duplo", () => {
+  for (const [hpA, hpB, winner] of [
+    [4, 3, "a"],
+    [2, 4, "b"],
+    [3, 3, null],
+    [1, 2, null],
   ]) {
     const g = start();
     g.board[0] = card("8");
     g.players.a.hand = [card("8", "♠")];
+    g.players.a.hp = hpA;
+    g.players.b.hp = hpB;
     for (const p of Object.values(g.players)) {
       p.missions = [missionsByDifficulty.easy.find((m) => m.type === "pair")];
-      p.points = p.id === "a" ? 47 : startB;
     }
     const result = g.playCard("a", 0, 1);
     assert.equal(result.completedMissions.length, 2);
+    assert.deepEqual(g.lastMove.damage, { a: 3, b: 3 });
+    assert.equal(g.players.a.hp, Math.max(0, hpA - 3));
+    assert.equal(g.players.b.hp, Math.max(0, hpB - 3));
     assert.equal(g.winner?.id ?? null, winner);
-    assert.equal(g.gameOver, !!winner);
-    if (!winner) {
-      g.players.b.missions = [
-        missionsByDifficulty.easy.find((m) => m.type === "centerFace"),
-      ];
-      g.players.a.missions = [
-        missionsByDifficulty.easy.find((m) => m.type === "redcard"),
-      ];
-      g.players.b.hand = [card("J")];
-      g.playCard("b", 0, 2);
-      assert.equal(g.winner.id, "b");
-    }
+    assert.equal(g.gameOver, true);
+    assert.equal(g.currentTurn, null);
+    assert.ok(g.playCard("b", 0, 2).error);
   }
+});
+
+test("um combo causa o dano previsto somente ao adversário", () => {
+  const g = start();
+  g.players.a.missions = [
+    missionsByDifficulty.easy.find((m) => m.type === "pair"),
+    missionsByDifficulty.medium.find((m) => m.type === "trio"),
+  ];
+  g.players.b.missions = [];
+  g.board[0] = card("5");
+  g.board[1] = card("5", "♥");
+  g.players.a.hand[0] = card("5", "♦");
+  const view = g.getState("a");
+  assert.equal(view.players.a.previews[0][2], 10);
+  assert.equal(view.players.b.hp, 50);
+  g.playCard("a", 0, 2);
+  assert.deepEqual(g.lastMove.damage, { a: 0, b: 10 });
+  assert.equal(g.players.b.hp, 40);
+  assert.equal(g.players.a.hp, 50);
+  assert.equal(g.gameOver, false);
 });
 
 test("troca única na sua vez, preservando dificuldade e turno", () => {

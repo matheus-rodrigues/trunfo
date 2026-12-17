@@ -53,8 +53,8 @@ $("help").onclick = () => {
   const d = dialog("Como jogar");
   for (const [heading, body] of [
     [
-      "Chegue a 50 pontos",
-      "Cada pessoa tem 4 cartas e 3 missões secretas. A mesa é dos dois. Uma jogada pode dar pontos a você, ao rival ou a ambos.",
+      "Derrube o gato rival",
+      "Cada gato começa com 50 de vida, 4 cartas e 3 missões secretas. Complete missões na mesa compartilhada para atacar. Uma missão de 6 causa 6 de dano.",
     ],
     [
       "Escolha uma carta e uma posição",
@@ -62,15 +62,15 @@ $("help").onclick = () => {
     ],
     [
       "Monte combinações",
-      "Os números dourados mostram quanto você ganha em cada posição. Ao pontuar, receba outra missão do mesmo nível. Uma vez por partida, troque uma missão sem gastar a vez.",
+      "Os números dourados mostram o dano que você pode causar. Cada missão cumprida dá lugar a outra do mesmo nível. Uma vez por partida, troque uma missão sem gastar a vez.",
     ],
     [
       "Conheça o baralho",
       "J vale 11, Q vale 12 e K vale 13. O Ás é alto, conta como ímpar e pode abrir ou fechar sequências. Só a ordem indicada na missão importa.",
     ],
     [
-      "Em caso de empate",
-      "Se ambos atingirem a meta na mesma jogada, vence o maior placar. Se empatarem, continuem até alguém assumir a liderança.",
+      "Golpes simultâneos",
+      "Uma carta pode completar missões dos dois lados. Os golpes se somam e atingem os dois gatos ao mesmo tempo. Quem ficar sem vida perde. Se os dois chegarem a zero, é empate.",
     ],
   ])
     d.append(el("h3", "", heading), el("p", "", body));
@@ -86,13 +86,15 @@ function drawSound() {
   $("sound").title = sound ? "Desativar som" : "Ativar som";
   $("sound").setAttribute("aria-label", $("sound").title);
 }
-export function tone(freq = 440) {
+export function tone(freq = 440, end = freq) {
   if (!sound || !window.AudioContext) return;
   ctx ??= new AudioContext();
   const osc = ctx.createOscillator(),
     gain = ctx.createGain();
+  osc.type = "triangle";
   osc.frequency.value = freq;
-  gain.gain.value = 0.045;
+  osc.frequency.exponentialRampToValueAtTime(end, ctx.currentTime + 0.15);
+  gain.gain.value = 0.075;
   gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.18);
   osc.connect(gain).connect(ctx.destination);
   osc.start();

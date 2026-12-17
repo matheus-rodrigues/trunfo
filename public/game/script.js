@@ -1,4 +1,9 @@
 import { $, el, icon, dialog, tone } from "/common.js";
+import { cardArt } from "./cards.js";
+import { createArena } from "/arena/arena.js";
+import { cat } from "/arena/cats.js";
+const paintArena = createArena(document.getElementById("battle"));
+const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 
 const session = JSON.parse(sessionStorage.getItem("trunfo") || "null");
 if (!session) location.replace("/");
@@ -13,10 +18,13 @@ function play(auth) {
     rival,
     selected = null,
     noticeTimer,
+    finishTimer,
+    impactTimer,
     result,
     connected = false,
     pending = false;
   const practice = mode === "practice";
+  cat($("portrait").getContext("2d"), "shadow", 28, 40, 1, 1);
   $("room").textContent = practice
     ? "Treino"
     : mode === "random"
@@ -40,6 +48,8 @@ function play(auth) {
     $("chat").hidden = true;
   }
   function closed(message) {
+    clearTimeout(finishTimer);
+    clearTimeout(impactTimer);
     connected = false;
     sessionStorage.removeItem("trunfo");
     document.querySelectorAll("dialog").forEach((d) => d.close());
@@ -96,20 +106,67 @@ function play(auth) {
       state.currentTurn === id
     );
   }
-  function score(target, p, symbol) {
-    const bar = el("div", "bar");
-    const fill = el("div");
-    fill.style.width = Math.min(100, (p.points / state.goal) * 100) + "%";
-    bar.append(fill);
-    const name = el("span", "name", p.name);
-    name.title = p.name;
-    const top = el("div", "scoreline");
-    top.append(el("span", "suit", symbol), name);
-    if (p === me && p.name !== "Você") top.append(el("small", "", "Você"));
-    top.append(el("strong", "", p.points), el("span", "unit", "pts"));
-    const scored = $(target).querySelector(".scored");
-    $(target).replaceChildren(top, bar);
-    if (scored) $(target).append(scored);
+  function health(target, p) {
+    const root = $(target);
+    if (!root.childElementCount) {
+      const top = el("div", "scoreline");
+      const heart = el("i", "heart");
+      heart.setAttribute("aria-hidden", "true");
+      top.append(heart, el("span", "name"), el("strong", "hp"));
+      const bar = el("div", "bar");
+      bar.setAttribute("role", "meter");
+      bar.setAttribute("aria-valuemin", 0);
+      bar.append(el("div", "fill"));
+      root.append(top, bar);
+    }
+    const bar = root.querySelector(".bar");
+    const label = p === me && p.name !== "Você" ? p.name + " (você)" : p.name;
+    root.querySelector(".name").textContent = label;
+    root.querySelector(".hp").textContent = p.hp + "/" + state.maxHp;
+    bar.setAttribute("aria-label", "Vida de " + label);
+    bar.setAttribute("aria-valuenow", p.hp);
+    bar.setAttribute("aria-valuemax", state.maxHp);
+    root.classList.toggle("low", p.hp <= state.maxHp * 0.25);
+    bar.firstChild.style.width = (p.hp / state.maxHp) * 100 + "%";
+  }
+
+  function battle(newMove) {
+    const damage =
+      newMove && state.lastMove.completedMissions.length
+        ? state.lastMove.damage
+        : null;
+    paintArena([me, rival], damage, state.turnCount === 1);
+    if (!newMove && impactTimer && state.turnCount > 1) return;
+    clearTimeout(impactTimer);
+    impactTimer = null;
+    const update = () => {
+      health("me", me);
+      health("rival", rival);
+    };
+    if (!damage) {
+      update();
+      if (state.turnCount === 1) $("damage").replaceChildren();
+      if (newMove) tone(state.currentTurn === id ? 480 : 280);
+      return;
+    }
+    $("damage").replaceChildren();
+    if (!reduced.matches) tone(390, 820);
+    impactTimer = setTimeout(
+      () => {
+        impactTimer = null;
+        update();
+        tone(state.gameOver ? 220 : 300, 55);
+        for (const [index, p] of [me, rival].entries()) {
+          const amount = damage[p.id];
+          if (!amount) continue;
+          const label = el("span", index ? "right" : "left", "−" + amount);
+
+          $("damage").append(label);
+          setTimeout(() => label.remove(), 1150);
+        }
+      },
+      reduced.matches ? 0 : 325,
+    );
   }
 
   function renderCards() {
@@ -132,7 +189,7 @@ function play(auth) {
       : rival.disconnected
         ? "Aguardando o retorno de " + rival.name + " por até 2 minutos."
         : state.gameOver
-          ? "Confira o placar final."
+          ? "O duelo terminou."
           : !enabled
             ? "Você pode planejar a próxima jogada."
             : selected === null
@@ -159,17 +216,17 @@ function play(auth) {
         const button = cardButton(card);
         let label =
           "Posição " + (i + 1) + (card ? ", " + cardName(card) : ", vazia");
-        const points = me.previews[selected]?.[i];
-        button.disabled = !enabled || points == null;
+        const damage = me.previews[selected]?.[i];
+        button.disabled = !enabled || damage == null;
         if (state.lockedSlots.includes(i)) {
           const lock = el("span", "lock");
           lock.append(icon("lock"));
           button.append(lock);
           label += ", bloqueada";
         }
-        if (points > 0) {
-          button.append(el("span", "gain", "+" + points));
-          label += ", ganha " + points + " pontos";
+        if (damage > 0) {
+          button.append(el("span", "gain", "−" + damage));
+          label += ", causa " + damage + " de dano";
         }
         if (!card) button.append(el("span", "number", i + 1));
         if (state.lastMove?.slotIndex === i) button.classList.add("recent");
@@ -193,7 +250,7 @@ function play(auth) {
         const line = el("div", "mission-title");
         line.append(
           el("strong", "", m.title),
-          el("b", "", "+" + m.points + " pts"),
+          el("b", "", m.points + " de dano"),
         );
         const meter = el("div", "meter");
         for (let i = 0; i < m.target; i++)
@@ -218,7 +275,11 @@ function play(auth) {
       ),
     );
     me.missions.forEach((m, index) => {
-      const button = el("button", "btn", m.title + " · " + m.points + " pts");
+      const button = el(
+        "button",
+        "btn",
+        m.title + " · " + m.points + " de dano",
+      );
       button.onclick = () => {
         d.close();
         if (active()) socket.emit("swapMission", { index });
@@ -246,10 +307,11 @@ function play(auth) {
           "b",
           "",
           (playerId === id ? "Você" : rival.name) +
-            " +" +
-            mission.points +
             " · " +
-            mission.title,
+            mission.title +
+            " · " +
+            mission.points +
+            " de dano",
         ),
       );
     }
@@ -259,7 +321,11 @@ function play(auth) {
     if (!result) {
       document.querySelectorAll("dialog").forEach((d) => d.close());
       result = dialog(
-        state.winner.id === id ? "Você venceu!" : rival.name + " venceu!",
+        !state.winner
+          ? "Nocaute duplo!"
+          : state.winner.id === id
+            ? "Você venceu!"
+            : rival.name + " venceu!",
       );
       result.querySelector(".close").remove();
       result.oncancel = (e) => e.preventDefault();
@@ -272,12 +338,35 @@ function play(auth) {
         el(
           "p",
           "final-score",
-          me.name + " " + me.points + " × " + rival.points + " " + rival.name,
+          !state.winner
+            ? "Empate! Os dois gatos ficaram sem vida."
+            : state.winner.name +
+                " terminou com " +
+                state.winner.hp +
+                " de vida.",
         ),
-        el("p", "", $("last").innerText),
+        el(
+          "p",
+          "",
+          [...$("last").children].map((item) => item.textContent).join(" • "),
+        ),
         again,
         exit,
       );
+      const art = el("canvas", "finish-art");
+      art.width = 116;
+      art.height = 46;
+      cat(art.getContext("2d"), me.cat, 27, 43, 1, 1, me.hp ? "win" : "ko");
+      cat(
+        art.getContext("2d"),
+        rival.cat,
+        89,
+        43,
+        -1,
+        1,
+        rival.hp ? "win" : "ko",
+      );
+      result.prepend(art);
       result.showModal();
     }
     $("again").disabled =
@@ -316,41 +405,26 @@ function play(auth) {
     $("waiting").hidden = true;
     main.hidden = false;
     $("chat").hidden = practice;
-    $("goal").textContent = state.goal + " pts";
-    score("me", me, "♠");
-    score("rival", rival, "♥");
+    battle(newMove);
     if (!active() || newMove) selected = null;
-    if (next.turnCount === 1)
-      document.querySelectorAll(".scored").forEach((node) => node.remove());
+
     missions();
     renderCards();
     lastMove();
-    if (newMove && state.lastMove.completedMissions.length && !state.gameOver) {
-      for (const key of ["me", "rival"]) {
-        const player = key === "me" ? me : rival;
-        const gain = state.lastMove.completedMissions
-          .filter((item) => item.playerId === player.id)
-          .reduce((sum, item) => sum + item.mission.points, 0);
-        if (gain) {
-          $(key).querySelector(".scored")?.remove();
-          const label = el("span", "scored", "+" + gain);
-          $(key).append(label);
-          setTimeout(() => label.remove(), 2500);
-        }
+    if (state.gameOver) {
+      if (newMove && !reduced.matches) {
+        finishTimer = setTimeout(() => {
+          finishTimer = null;
+          finish();
+        }, 1450);
+      } else if (!finishTimer) finish();
+    } else {
+      clearTimeout(finishTimer);
+      finishTimer = null;
+      if (result) {
+        result.close();
+        result = null;
       }
-    }
-    if (newMove)
-      tone(
-        state.lastMove.completedMissions.length
-          ? 740
-          : state.currentTurn === id
-            ? 520
-            : 270,
-      );
-    if (state.gameOver) finish();
-    else if (result) {
-      result.close();
-      result = null;
     }
   });
   socket.on("closed", closed);
@@ -384,25 +458,7 @@ function cardName(card) {
 function cardButton(card) {
   const button = el("button", card ? "card" : "card empty");
   if (card) {
-    const column = [
-      "A",
-      "2",
-      "3",
-      "4",
-      "5",
-      "6",
-      "7",
-      "8",
-      "9",
-      "10",
-      "J",
-      "Q",
-      "K",
-    ].indexOf(card.value);
-    // Fileiras do SVG original: paus, copas, espadas e ouros.
-    const row = Object.keys(suits).indexOf(card.suit);
-    button.style.backgroundPosition =
-      (column * 100) / 12 + "% " + (row * 100) / 3 + "%";
+    button.append(cardArt(card));
     button.setAttribute("aria-label", cardName(card));
   }
   return button;

@@ -12,11 +12,13 @@ function startRound(room) {
   room.game = new GameModel();
   room.votes.clear();
   const seats = [...room.seats];
-  if (room.reverse) seats.reverse();
+
   for (const [id, seat] of seats) {
     room.game.addPlayer(id, seat.name);
     if (id !== BOT && !seat.socket) room.game.removePlayer(id);
   }
+  // O gato de cada jogador permanece o mesmo na revanche.
+  if (room.reverse) room.game.currentTurn = seats[1][0];
 }
 
 function practiceMove(game) {
@@ -133,7 +135,7 @@ export function setupRooms(
       const sessionToken = randomBytes(32).toString("hex");
       const seat = { name, sessionToken };
       room.seats.set(playerId, seat);
-      if (action === "practice") room.seats.set(BOT, { name: "Gato" });
+      if (action === "practice") room.seats.set(BOT, { name: "Fagulha" });
       if (!room.game) startRound(room);
       else {
         room.game.addPlayer(playerId, name);

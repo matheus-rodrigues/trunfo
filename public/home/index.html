@@ -3,10 +3,10 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#0b4136" />
+    <meta name="theme-color" content="#211b40" />
     <meta
       name="description"
-      content="Duele com amigos em uma mesa de cinco cartas. Complete missões secretas e marque 50 pontos para vencer."
+      content="Duele com amigos em uma mesa de cinco cartas. Complete missões secretas e ataque o gato rival."
     />
     <title>Trunfo • Duelo de cartas</title>
     <link rel="icon" href="/src/mark.svg" />
@@ -14,7 +14,7 @@
     <link rel="stylesheet" href="/home/styles.css" />
   </head>
   <body>
-    <div class="frame" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+    <canvas id="landscape" aria-hidden="true"></canvas>
     <header>
       <div class="suits" aria-hidden="true">♠ <b>♥</b> ♣ <b>♦</b></div>
       <div class="tools">
@@ -26,19 +26,13 @@
     </header>
     <main>
       <section class="poster">
-        <h1>Trunfo</h1>
-        <img
-          src="/src/gato.webp"
-          alt="Gato preto de lenço vermelho exibindo três ases"
-          width="1140"
-          height="760"
-        />
-        <div class="ribbon">Duelo de cartas</div>
+        <h1>TRUNFO</h1>
+        <div class="ribbon">Duelo de gatos</div>
       </section>
       <form class="paper" id="lobby">
         <span class="corner" aria-hidden="true">A<span>♠</span></span>
         <h2 id="heading">Bora jogar?</h2>
-        <p class="tag" id="tag">2 jogadores • 5 espaços • 50 pontos</p>
+        <p class="tag" id="tag">2 jogadores • 5 espaços • 50 de vida</p>
         <label for="player-name">Seu nome</label>
         <div class="field">
           <span data-icon="user"></span
@@ -85,7 +79,7 @@
         <span class="corner end" aria-hidden="true">A<span>♠</span></span>
       </form>
     </main>
-    <footer aria-hidden="true"><span>✦</span></footer>
+
     <script type="module" src="/home/script.js"></script>
   </body>
 </html>

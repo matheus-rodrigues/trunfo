@@ -1,44 +1,15 @@
 body {
   display: flex;
   flex-direction: column;
-  padding: clamp(35px, 4.2vw, 68px) clamp(40px, 5vw, 96px) 38px;
+  padding: clamp(22px, 4vh, 46px) 4.5vw;
+  min-height: max(100svh, 680px);
 }
-.frame {
-  pointer-events: none;
+#landscape {
   position: absolute;
-  inset: 18px;
-  border: 1px solid var(--thin);
-  border-radius: 22px;
-}
-body {
-  position: relative;
-}
-.frame:before {
-  content: "";
-  position: absolute;
-  inset: 5px;
-  border: 1px solid #f2d79226;
-  border-radius: 18px;
-}
-.frame i {
-  width: 9px;
-  height: 9px;
-  background: #dcba74;
-  position: absolute;
-  transform: rotate(45deg);
-  outline: 5px solid #104839;
-}
-.frame i:nth-child(odd) {
-  left: 3px;
-}
-.frame i:nth-child(even) {
-  right: 3px;
-}
-.frame i:nth-child(-n + 2) {
-  top: 3px;
-}
-.frame i:nth-child(n + 3) {
-  bottom: 3px;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: -1;
 }
 header {
   display: flex;
@@ -49,114 +20,101 @@ header {
   font:
     26px Georgia,
     serif;
-  letter-spacing: 2px;
+  letter-spacing: 4px;
   color: var(--cream);
 }
 .suits b {
   font-weight: 400;
-  color: #ff765a;
+  color: #ff8270;
 }
 main {
+  width: 100%;
+  flex: 1;
   display: grid;
   align-items: center;
-  grid-template-columns: 1.15fr 1fr;
-  gap: clamp(48px, 7vw, 110px);
-  margin: auto;
-  max-width: 1060px;
-  width: 100%;
-  padding: 26px 0 42px;
+  grid-template-columns: 57% 43%;
+  padding-bottom: 32px;
 }
 .poster {
-  display: flex;
-  align-items: center;
-  flex-direction: column;
-  position: relative;
-  container-type: inline-size;
+  position: absolute;
+  left: 30.5%;
+  transform: translateX(-50%);
+  top: 19%;
+  text-align: center;
+  white-space: nowrap;
 }
 h1 {
-  position: relative;
-  z-index: 1;
   font:
-    normal 30cqw/0.99 Logo,
-    serif;
+    normal clamp(60px, min(7.5vw, 12svh), 136px)/1.12 Pixel,
+    monospace;
   letter-spacing: -0.06em;
-  transform: rotate(-6deg) translate(-1%);
-  color: var(--cream);
-  text-shadow:
-    0 5px 0 #d74b32,
-    0 10px 0 #102b23;
-  filter: drop-shadow(0 3px 0 #102b23);
-  -webkit-text-stroke: 1.5px #17261f;
   paint-order: stroke fill;
-}
-.poster img {
-  width: 98%;
-  height: auto;
-  margin-top: -1%;
-  margin-left: 5%;
-  filter: drop-shadow(0 6px 0 #082a2477);
+  -webkit-text-stroke: 0.09em #271738;
+  color: #fff0a3;
+  text-shadow:
+    0 0.07em #ffb634,
+    0 0.135em #e46635,
+    0 0.2em #8f3451,
+    0 0.27em #241835;
+  filter: drop-shadow(4px 4px 0 #251638);
 }
 .ribbon {
-  font:
-    900 clamp(11px, 3.15cqw, 19px) DM,
-    sans-serif;
-  letter-spacing: 0.22em;
-  text-transform: uppercase;
-  margin-top: -0.6em;
-  color: var(--gold);
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 1em;
-  background: #0c4136;
-  padding: 0.7em 1.6em;
-  border-radius: 50px;
-  border: 1px solid #edc06988;
-  z-index: 1;
-  box-shadow: 0 3px #0c2b24;
+  gap: 15px;
+  margin-top: clamp(20px, 2.3vw, 42px);
+  font:
+    normal clamp(24px, 2.6vw, 48px)/1 Arcade,
+    monospace;
+  color: #fff6d2;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  text-shadow:
+    0 3px #371a49,
+    2px 0 #371a49,
+    -2px 0 #371a49;
 }
 .ribbon:before,
 .ribbon:after {
   content: "✦";
-  font-size: 1.15em;
+  color: var(--gold);
+  font: normal 0.67em Georgia;
 }
 form {
+  grid-column: 2;
   width: 100%;
-  max-width: 436px;
+  max-width: 424px;
   justify-self: center;
   text-align: center;
-  padding: 44px 42px 34px;
-}
-form:before {
-  content: "";
-  position: absolute;
-  inset: 8px;
-  border-radius: 15px;
-  border: 1px solid #a785504d;
-  pointer-events: none;
+  padding: 36px 36px 26px;
 }
 .corner {
   position: absolute;
-  left: 18px;
-  top: 19px;
-  font: 900 23px/0.87 var(--display);
+  left: 15px;
+  top: 15px;
+  font:
+    normal 23px/0.87 Arcade,
+    monospace;
   display: flex;
   flex-direction: column;
+  color: #c3a5dc;
 }
 .corner span {
   font:
-    22px/1 Georgia,
+    19px/1 Georgia,
     serif;
 }
 .end {
-  inset: auto 18px 19px auto;
+  inset: auto 15px 15px auto;
   transform: rotate(180deg);
 }
 h2 {
-  font-size: clamp(2.1rem, 3vw, 2.6rem);
+  font-size: clamp(37px, 3.7vw, 52px);
+  color: var(--gold);
 }
 .tag {
-  color: #5a6253;
+  color: var(--mute);
   font-size: 15px;
   line-height: 1.4;
   font-weight: 550;
@@ -178,13 +136,13 @@ label {
   top: 50%;
   left: 15px;
   transform: translateY(-50%);
-  color: #696e5d;
+  color: #b59acf;
 }
 #player-name {
   padding-left: 44px;
 }
 input::placeholder {
-  color: #767564;
+  color: #b1a4c6;
   font-weight: 450;
 }
 #room-code {
@@ -207,8 +165,7 @@ input::placeholder {
   text-decoration: underline;
   text-underline-offset: 4px;
 }
-.divider,
-footer {
+.divider {
   display: flex;
   align-items: center;
   gap: 14px;
@@ -219,59 +176,26 @@ footer {
   font-size: 12px;
   letter-spacing: 0.1em;
   font-weight: 800;
-  color: #73694e;
+  color: #dbc8ef;
 }
 .divider:after,
-.divider:before,
-footer:after,
-footer:before {
+.divider:before {
   content: "";
   height: 1px;
   flex: 1;
-  background: #897b564d;
-}
-footer {
-  align-self: center;
-  width: 170px;
-  color: #dcba74;
-  margin-bottom: 1px;
-}
-footer:after,
-footer:before {
-  background: var(--thin);
+  background: #9e85bf66;
 }
 #error {
   font-weight: 750;
-  color: #ae301f;
+  color: #ff9683;
   font-size: 14px;
   text-align: left;
   margin-top: 10px;
 }
-@media (max-height: 800px) and (min-width: 801px) {
-  body {
-    padding-top: 36px;
-  }
-  main {
-    padding-block: 14px 24px;
-    max-width: 960px;
-  }
+
+@media (max-width: 1050px) {
   form {
-    padding-block: 33px 24px;
-  }
-  .tag {
-    margin-bottom: 17px;
-  }
-  footer {
-    display: none;
-  }
-}
-@media (max-width: 1000px) {
-  main {
-    gap: 4vw;
-    grid-template-columns: 1fr 1.05fr;
-  }
-  form {
-    padding-inline: 32px;
+    padding-inline: 27px;
   }
   .tag {
     font-size: 14px;
@@ -279,102 +203,73 @@ footer:before {
 }
 @media (max-width: 800px) {
   body {
-    padding: 27px 24px 38px;
+    padding: 18px 22px 30px;
+    min-height: 100svh;
+    background: #19142e;
   }
-  .frame {
-    inset: 10px;
+  #landscape {
+    height: clamp(300px, 40svh, 420px);
   }
-  main {
-    display: flex;
-    flex-direction: column;
-    gap: 0;
-    padding: 12px 0 0;
-  }
-  .poster {
-    width: min(68vw, 290px);
-  }
-  .poster img {
-    width: 78%;
-    margin-top: -1%;
-    margin-bottom: -9%;
-  }
-  h1 {
-    font-size: 28cqw;
-    text-shadow:
-      0 3px #d74b32,
-      0 6px #102b23;
+  header {
+    z-index: 1;
   }
   .suits {
-    font-size: 21px;
-    letter-spacing: 0;
+    font-size: 20px;
+    letter-spacing: 1px;
   }
-  .ribbon,
-  footer {
-    display: none;
+  main {
+    display: block;
+    padding: 0;
+  }
+  .poster {
+    top: 70px;
+    left: 50%;
+  }
+  h1 {
+    font-size: min(12vw, 64px);
+  }
+  .ribbon {
+    font-size: 21px;
+    margin-top: 16px;
   }
   form {
-    padding: 28px clamp(24px, 7vw, 36px) 16px;
-  }
-  .corner {
-    font-size: 18px;
-  }
-  .corner span {
-    font-size: 18px;
+    margin: calc(clamp(300px, 40svh, 420px) - 60px) auto 0;
+    padding: 20px 24px 12px;
   }
   .tag {
-    margin: 5px 0 15px;
     font-size: 13px;
+    margin: 5px 0 10px;
+  }
+  label {
+    margin-top: 8px;
+  }
+  .btn,
+  input {
+    min-height: 45px;
+    height: 45px;
+    font-size: 16px;
   }
   #menu,
   #join {
-    margin-top: 15px;
-    gap: 12px;
+    gap: 10px;
+    margin-top: 13px;
   }
   .train {
-    margin-top: 0;
+    min-height: 36px;
   }
-  input,
-  .btn {
-    height: 48px;
-    min-height: 48px;
-    font-size: 16px;
-  }
-  label {
-    font-size: 14px;
-    margin-top: 10px;
-  }
-  h2 {
-    font-size: 1.95rem;
+  .corner {
+    font-size: 19px;
   }
 }
-@media (max-width: 380px) {
+@media (max-width: 370px) {
   body {
-    padding-inline: 18px;
+    padding-inline: 16px;
   }
-  .poster {
-    width: 55vw;
+  .field input {
+    font-size: 15px;
+    padding-right: 4px;
   }
   .tag {
     font-size: 12px;
-  }
-  .corner {
-    left: 13px;
-  }
-  .corner.end {
-    left: auto;
-    right: 13px;
-  }
-  #player-name {
-    font-size: 16px;
-    padding-right: 6px;
-  }
-  .field > span {
-    left: 11px;
-  }
-  #player-name {
-    padding-left: 35px;
-  }
-  form {
-    padding-inline: 21px;
   }
 }

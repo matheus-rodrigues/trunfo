@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: trunfo
+    runtime: node
+    plan: free
+    branch: main
+    buildCommand: npm ci --include=dev && npm test && npm prune --omit=dev
+    startCommand: npm start
+    healthCheckPath: /health
+    autoDeployTrigger: commit
+    envVars:
+      - key: NODE_ENV
+        value: production

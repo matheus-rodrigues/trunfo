@@ -1,5 +1,5 @@
 export function generateDeck() {
-  const suits = ["♣", "♥", "♦", "♠"]; // Ordem do SVG: Paus, Copas, Ouros, Espadas
+  const suits = ["♣", "♥", "♦", "♠"];
   const values = [
     "A",
     "2",
@@ -27,5 +27,14 @@ export function generateDeck() {
     }
   }
 
-  return deck.sort(() => Math.random() - 0.5);
+  return shuffle(deck);
+}
+
+// Fisher–Yates, também usado na reciclagem do descarte.
+export function shuffle(cards) {
+  for (let i = cards.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [cards[i], cards[j]] = [cards[j], cards[i]];
+  }
+  return cards;
 }
